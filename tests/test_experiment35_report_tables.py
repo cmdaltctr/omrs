@@ -20,6 +20,11 @@ factorial35 = load("factorial35")
 reporttables35 = load("reporttables35")
 
 STEP = {512: 0, 1024: 1, 2048: 2}
+# The four readings of Amendment A16 (pre-registration section 10), in its own words.
+WITHIN = "within 0.02"  # case 1: no meaningful difference
+BEYOND = "beyond 0.02"  # case 2: a meaningful difference
+SMALL_REAL = "a real difference that can be too small to matter"  # case 3
+CANNOT_TELL = "the test cannot tell"  # case 4
 
 
 def _write(path: Path, rows: list[dict]) -> None:
@@ -116,6 +121,61 @@ def _row(number: int, metric: str, low: float, high: float, **extra: Any) -> dic
     }
 
 
+@pytest.mark.parametrize(
+    ("low", "high", "reading"),
+    [
+        # Case 1: fully inside -0.02 to +0.02. Zero inside or on an endpoint changes nothing.
+        (-0.01, 0.01, WITHIN),
+        (0.005, 0.015, WITHIN),
+        (0.0, 0.01, WITHIN),
+        (-0.01, 0.0, WITHIN),
+        # Case 2: fully above +0.02 or fully below -0.02.
+        (0.03, 0.05, BEYOND),
+        (-0.05, -0.03, BEYOND),
+        # Case 3: excludes zero, crosses +0.02 or -0.02.
+        (0.01, 0.03, SMALL_REAL),
+        (-0.03, -0.01, SMALL_REAL),
+        (0.0001, 0.03, SMALL_REAL),
+        (-0.03, -0.0001, SMALL_REAL),
+        # Case 4: includes zero, crosses +0.02 or -0.02.
+        (-0.01, 0.03, CANNOT_TELL),
+        (-0.03, 0.01, CANNOT_TELL),
+        (-0.03, 0.03, CANNOT_TELL),
+        # Boundary rule: the interval is closed. An endpoint of 0.0 includes zero ...
+        (0.0, 0.03, CANNOT_TELL),
+        (-0.03, 0.0, CANNOT_TELL),
+        # ... and an endpoint of +-0.02 crosses it (not fully inside, not fully beyond).
+        (0.005, 0.02, SMALL_REAL),
+        (0.02, 0.05, SMALL_REAL),
+        (-0.02, -0.005, SMALL_REAL),
+        (-0.05, -0.02, SMALL_REAL),
+        (0.0, 0.02, CANNOT_TELL),
+        (-0.02, 0.0, CANNOT_TELL),
+        (-0.02, 0.01, CANNOT_TELL),
+    ],
+)
+def test_sesoi_reading_follows_the_four_cases_of_amendment_a16(
+    low: float, high: float, reading: str
+) -> None:
+    rows = {"financebench": [_row(1, "ndcg_at_10", low, high)]}
+    line = reporttables35.sesoi_lines(rows)["financebench"][0]
+    assert line["sesoi"] == 0.02
+    assert line["sesoi_reading"] == reading
+
+
+def test_sesoi_readings_map_applies_the_four_cases_to_every_sesoi() -> None:
+    # Section 10 (6): every interval is also read against 0.01 and 0.05, in the same four cases.
+    rows = {
+        "financebench": [
+            _row(1, "ndcg_at_10", 0.03, 0.08),  # excludes zero
+            _row(2, "ndcg_at_10", -0.03, 0.04),  # includes zero
+        ]
+    }
+    lines = {r["row"]: r for r in reporttables35.sesoi_lines(rows)["financebench"]}
+    assert lines[1]["readings"] == {"0.01": "beyond", "0.02": "beyond", "0.05": SMALL_REAL}
+    assert lines[2]["readings"] == {"0.01": CANNOT_TELL, "0.02": CANNOT_TELL, "0.05": "within"}
+
+
 def test_sesoi_lines_per_row_carry_no_mde_line() -> None:
     # A10 removed the MDE table (2026-11-26): the lines hold the SESOI reading and marks only.
     rows = {
@@ -129,9 +189,9 @@ def test_sesoi_lines_per_row_carry_no_mde_line() -> None:
     }
     lines = {r["row"]: r for r in reporttables35.sesoi_lines(rows)["freshstack"]}
     assert lines[1]["sesoi"] == 0.02 and lines[1]["sesoi_reading"] == "beyond 0.02"
-    assert lines[1]["readings"] == {"0.01": "beyond", "0.02": "beyond", "0.05": "cannot exclude"}
+    assert lines[1]["readings"] == {"0.01": "beyond", "0.02": "beyond", "0.05": SMALL_REAL}
     assert lines[2]["sesoi_reading"] == "within 0.02"
-    assert lines[3]["sesoi_reading"] == "cannot rule out a small effect"
+    assert lines[3]["sesoi_reading"] == SMALL_REAL  # [0.01, 0.05]: excludes zero, crosses 0.02
     assert lines[3]["status"] == "not testable"
     assert lines[12]["sesoi"] is None and lines[12]["readings"] is None
     assert lines[13]["status"] == "dropped"

@@ -568,7 +568,10 @@ _CHROMA_DISTS = ("chromadb", "llama-index-vector-stores-chroma")
 # 9 in test_experiment35_hosted_usage, 2 in test_experiment35_run_arms, 1 in
 # test_experiment35_claimstage and 1 in test_experiment35_parallel_answers.
 # +1 (2026-11-28, freeze-check finding, by test-ID diff): 1 in test_experiment35_factorial.
-_BASE_EXECUTED = 14512
+# +39 (2026-11-28, Exp 35 audit defects 1 to 7, by test-ID diff against v3 ddd3663a): 23 in
+# test_experiment35_report_tables, 7 in _factorial, 3 in _parallel_answers, 2 in
+# _refusal_report, 2 in _closedbook_oracle, 1 in _claimstage, 1 in _join_scores. None removed.
+_BASE_EXECUTED = 14551
 # Re-baselined check-embedding-stamp-before-dimension (2026-10-18): 10 new cases
 # (store stamp-first tests and graph embed-step tests). Measured in two clean
 # venvs: 5741 with the web extra, 5091 without; the web extra still adds 650.

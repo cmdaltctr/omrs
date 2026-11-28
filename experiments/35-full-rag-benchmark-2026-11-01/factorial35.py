@@ -47,7 +47,7 @@ from cells35 import (
 from experiments._lib import stats_cluster
 from experiments._lib.stats_d6 import holm, paired_permutation
 from outputs35 import write_json
-from verdicts35 import verdicts
+from verdicts35 import row_sign, verdicts
 
 FB, FS, BQ = select35.CORE
 LEGAL = "legal"
@@ -280,10 +280,10 @@ def _h8b_sensitivity(
         }
     fb, fs = out.get(FB, {}).get("estimates", {}), out.get(FS, {}).get("estimates", {})
     # Protocol 0.14 item 65: each row must have that row's H8b sign on both datasets.
-    target = {}
-    for r in range(16, 20):
-        h8b = hypotheses["H8b"]["faithfulness" if r < 18 else "correctness"]
-        target[r] = h8b["sign"] if r in h8b["rows"] else 0
+    target = {
+        r: row_sign(hypotheses["H8b"]["faithfulness" if r < 18 else "correctness"], r)
+        for r in range(16, 20)
+    }
     out["agrees"] = {
         r: target[r] != 0 and _sign(fb.get(r, 0.0)) == _sign(fs.get(r, 0.0)) == target[r]
         for r in range(16, 20)
@@ -296,8 +296,9 @@ def _claims(hypotheses: Mapping[str, Any], sensitivity: Mapping[str, Any]) -> di
     claims: dict[str, str | None] = {}
     for outcome in ("faithfulness", "correctness"):
         h8a, h8b = hypotheses["H8a"][outcome], hypotheses["H8b"][outcome]
+        # Any holding row whose own H8b sign the sensitivity analysis repeats (section 7).
         itself = any(
-            sensitivity["sign"][r] != 0 and sensitivity["sign"][r] == h8b["sign"]
+            sensitivity["sign"][r] != 0 and sensitivity["sign"][r] == row_sign(h8b, r)
             for r in h8b["rows"]
         )
         # Protocol 0.14 item 26: the registered claim names the fixed pre-assembly budget.

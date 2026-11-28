@@ -30,6 +30,8 @@ import stages35
 from experiments._lib.hosted_calls import HostedGate, RateLimitStop
 from experiments._lib.ordered_rows import OrderedRows
 
+from omrs.core.answer.stages import EMPTY_REPLY_ERROR
+
 say = outputs35.say
 #: Returns the text of one FinanceBench page: ``(document, page label) -> text``.
 PageReader = Callable[[str, str], str | None]
@@ -169,7 +171,7 @@ async def oracle_stage(ctx: stages35.Ctx, pages: PageReader | None = None) -> in
         async def one(qid: str) -> None:
             rows, record = contexts[qid]
             kept.dispatch(qid)
-            error = None
+            error, usage = None, None
             started = stagekit35.clock()
             try:
                 result = await gate.call(
@@ -182,14 +184,18 @@ async def oracle_stage(ctx: stages35.Ctx, pages: PageReader | None = None) -> in
                         )
                     )
                 )
-                if result.get("answer") is None:
+                if result.get("answer") is None and result.get("error") == EMPTY_REPLY_ERROR:
+                    # Protocol 0.14 item 66: a returned empty answer, final and never resent.
+                    result = {**result, "answer": ""}
+                elif result.get("answer") is None:
                     error = ctx.redact(str(result.get("error") or "no answer text"))[:500]
+                    usage = answers35.failed_usage(result)
             except RateLimitStop:
                 raise
             except Exception as exc:  # noqa: BLE001 - an error is not a result (section 12)
                 error = stages35._error(ctx, exc)
             if error is not None:
-                kept.fail(qid, error, answers35._trace(ctx, qid, None, error))
+                kept.fail(qid, error, answers35._trace(ctx, qid, None, error), usage=usage)
                 return
             seconds = round(stagekit35.clock() - started, 3)
             row = answers35.answer_row(ctx, by_id[qid], result, seconds)

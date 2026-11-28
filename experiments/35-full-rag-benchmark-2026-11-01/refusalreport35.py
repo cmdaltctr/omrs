@@ -105,7 +105,8 @@ def _load_run(folder: Path, version: str) -> dict[str, RunAnswer]:
     kinds_rows = read_rows(folder / "claim-kinds.jsonl")
     if any(r.get("version") != version for r in kinds_rows):
         raise ReportError(f"{folder}: a saved kind has another classifier version than {version}")
-    kinds = {r["claim_key"]: r["kind"] for r in kinds_rows}
+    # An uncited segment with the same text must not replace the cited claim's kind.
+    kinds = {r["claim_key"]: r["kind"] for r in kinds_rows if not r.get("uncited")}
     judges = {c: {r["qid"]: r for r in read_rows(folder / f"judge-{c}.jsonl")} for c in CHECKERS}
     where = "/".join(folder.parts[-4:])
     out: dict[str, RunAnswer] = {}

@@ -180,7 +180,11 @@ def answer_scores(
                 "faithfulness_glm_factual_uncited": sensitivity,
                 CORRECT: _correctness(answer, ragas.get(qid)),
                 "unjudged": unjudged,
-                "not_defined": [] if answer.get("missing") else _not_defined(ragas.get(qid)),
+                "not_defined": (
+                    []
+                    if answer.get("missing") or not answer.get("answer")
+                    else _not_defined(ragas.get(qid))
+                ),
                 "unparseable_verdicts": unparseable,
                 "segments": segments,
                 "uncited_segments": uncited,

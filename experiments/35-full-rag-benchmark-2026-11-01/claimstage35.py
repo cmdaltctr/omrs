@@ -117,9 +117,12 @@ def _items(run_dir: Path) -> dict[str, dict[str, Any]]:
 class _KindsLog:
     """The stage's ``RowFile`` with rows in ``claim-kinds.jsonl``; a closed row keeps its claim."""
 
-    def __init__(self, log: outputs35.RowFile, items: Mapping[str, Mapping[str, Any]]) -> None:
+    def __init__(
+        self, log: outputs35.RowFile, items: Mapping[str, Mapping[str, Any]], version: str
+    ) -> None:
         self._log = log
         self._items = items
+        self._version = version
         self.stage = log.stage
         self.path = log.path.with_name(ROWS_FILE)
         if self.path.exists():
@@ -133,7 +136,8 @@ class _KindsLog:
     def append(self, row: Mapping[str, Any]) -> None:
         if row.get("missing"):
             item = self._items[row["item"]]
-            row = {**_row(row["item"], item), "kind": None, **row}
+            # The version keeps the closed row valid under a passed gate (section 12).
+            row = {**_row(row["item"], item), "kind": None, "version": self._version, **row}
         with self.path.open("a", encoding="utf-8") as handle:
             handle.write(json.dumps(dict(row), ensure_ascii=False) + "\n")
             handle.flush()
@@ -219,7 +223,7 @@ async def claimkinds_stage(
             say(f"[claimkinds] {ctx.run_dir}: done earlier, skipped")
             return 0
         items = _items(ctx.run_dir)
-        rows = OrderedRows(_KindsLog(log, items), list(items), id_field="item")
+        rows = OrderedRows(_KindsLog(log, items, version), list(items), id_field="item")
         limit = int(ctx.args.classify_concurrency)
         gate = HostedGate(ROLE, limit, attempts=int(ctx.args.rate_limit_attempts), sleep=sleep)
         slots = asyncio.Semaphore(limit)

@@ -78,7 +78,10 @@ from outputs35 import Layout, read_rows, write_json  # noqa: E402
 
 SESOI = 0.02
 READ_AGAINST = (0.01, 0.02, 0.05)
-SMALL_EFFECT = "cannot rule out a small effect"
+#: Cases 3 and 4 of Amendment A16 (section 10), in its own words. Cases 1 and 2 read "within"
+#: and "beyond" (plus the SESOI in the registered reading).
+SMALL_REAL = "a real difference that can be too small to matter"
+CANNOT_TELL = "the test cannot tell"
 LENGTH_SOURCE = "distinct stored chunks in the saved top-100 search lists (pinned Qwen3 tokens)"
 #: The one sensitivity table set of section 21 (A5: no any-page or page-rule table).
 SENSITIVITY_TABLES = (
@@ -198,8 +201,15 @@ def h8b_token_totals(answer_records: Iterable[Mapping[str, Any]]) -> dict[str, A
 
 
 def _reading(low: float, high: float, t: float) -> str:
+    """Read a 95% interval against plus and minus ``t`` in the four cases of Amendment A16.
+
+    The interval is closed: an endpoint on 0.0 includes zero, and an endpoint on plus or minus
+    ``t`` crosses ``t`` (so it is neither fully inside nor fully beyond). The four cases apply
+    to every ``t`` in ``READ_AGAINST``, because the rule only compares an interval with a
+    threshold. Section 10 registers the reading against 0.02, and (6) reads 0.01 and 0.05 alike.
+    """
     if low <= t <= high or low <= -t <= high:
-        return "cannot exclude"
+        return CANNOT_TELL if low <= 0 <= high else SMALL_REAL
     return "within" if -t < low and high < t else "beyond"
 
 
@@ -209,8 +219,10 @@ def sesoi_lines(
     """Return per row the SESOI reading and its marks (sections 10 and 21).
 
     Only nDCG@10 rows have a SESOI (0.02); their interval is read against plus
-    and minus 0.01, 0.02 and 0.05. An interval that cannot exclude 0.02 reads
-    "cannot rule out a small effect". Other rows get the marks only.
+    and minus 0.01, 0.02 and 0.05 in the four cases of Amendment A16: "within 0.02",
+    "beyond 0.02", "a real difference that can be too small to matter" (excludes zero,
+    crosses 0.02) and "the test cannot tell" (includes zero, crosses 0.02). The reading is
+    descriptive only. Other rows get the marks only.
     """
     out: dict[str, list[dict[str, Any]]] = {}
     for dataset, rows in rows_by_dataset.items():
@@ -238,8 +250,8 @@ def sesoi_lines(
                 line |= {
                     "sesoi": SESOI,
                     "readings": readings,
-                    "sesoi_reading": SMALL_EFFECT
-                    if main == "cannot exclude"
+                    "sesoi_reading": main
+                    if main in (SMALL_REAL, CANNOT_TELL)
                     else f"{main} {SESOI}",
                 }
             out.setdefault(dataset, []).append(line)

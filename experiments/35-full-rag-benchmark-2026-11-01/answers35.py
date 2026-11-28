@@ -213,7 +213,13 @@ def measure(ctx: stages35.Ctx, rows: Sequence[Mapping[str, Any]]) -> dict[str, i
 
 
 class _SplitLog:
-    """The answer row file; a row's ``retrieval`` part goes to ``retrieval.jsonl`` first."""
+    """The answer row file; a row's ``retrieval`` part goes to ``retrieval.jsonl`` first.
+
+    A question whose search worked but whose answer call failed keeps its search line in
+    ``answer.searches.jsonl`` (one synced line, written before the error is recorded). A
+    closed-missing row has no ``retrieval`` part, so it takes that saved line instead
+    (section 12: a missing answer scores 0; section 15: only a failed search is incomplete).
+    """
 
     def __init__(self, log: outputs35.RowFile) -> None:
         self._log = log
@@ -228,6 +234,14 @@ class _SplitLog:
         tmp.parent.mkdir(parents=True, exist_ok=True)
         tmp.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in keep), "utf-8")
         tmp.replace(self._extra)
+        self._searches_path = self._extra.with_name("answer.searches.jsonl")
+        self._searches = {str(r["qid"]): r for r in read_lines(self._searches_path)}
+
+    def keep_search(self, line: Mapping[str, Any]) -> None:
+        """Save the search *line* of a question whose answer failed, once, before the error."""
+        if line["qid"] not in self._searches:
+            append_line(self._searches_path, line)
+            self._searches[str(line["qid"])] = dict(line)
 
     def done_ids(self, field: str) -> set[str]:
         return self._log.done_ids(field)
@@ -238,6 +252,8 @@ class _SplitLog:
     def append(self, row: Mapping[str, Any]) -> None:
         body = dict(row)
         extra = body.pop("retrieval", None)
+        if extra is None and body.get("missing"):
+            extra = self._searches.get(str(body["qid"]))
         if extra is not None:
             append_line(self._extra, extra)
         self._log.append(body)
@@ -362,7 +378,8 @@ async def answer_stage(ctx: stages35.Ctx) -> int:
             say(f"[answer] {ctx.dataset}/{ctx.setup}/run{ctx.run}: done earlier, skipped")
             return 0
         opened = stagekit35.open_checks(ctx)
-        kept = OrderedRows(_SplitLog(log), [q.qid for q in ctx.questions], trace=ctx.trace)
+        split = _SplitLog(log)
+        kept = OrderedRows(split, [q.qid for q in ctx.questions], trace=ctx.trace)
         gate = HostedGate(
             "answer", ctx.args.answer_concurrency, attempts=ctx.args.rate_limit_attempts
         )
@@ -372,7 +389,7 @@ async def answer_stage(ctx: stages35.Ctx) -> int:
 
         async def one(qid: str) -> None:
             question = by_id[qid]
-            error, usage = None, None
+            error, usage, line = None, None, None
             try:
                 async with searching:
                     found, line = await stagekit35.ranked(ctx, question.text)
@@ -401,6 +418,8 @@ async def answer_stage(ctx: stages35.Ctx) -> int:
             except Exception as exc:  # noqa: BLE001 - an error is not a result (section 12)
                 error = stages35._error(ctx, exc)
             if error is not None:
+                if line is not None:
+                    split.keep_search({"qid": qid, **line})
                 kept.fail(qid, error, _trace(ctx, qid, None, error), usage=usage)
                 say(f"[answer] {qid}: ERROR {error}")
                 return

@@ -17,6 +17,7 @@ from tests._exp35_fixtures import load, open_half_b
 
 claimstage35 = load("claimstage35")
 claimkinds35 = load("claimkinds35")
+kindgate35 = load("kindgate35")
 outputs35 = load("outputs35")
 stages35 = load("stages35")
 
@@ -156,6 +157,27 @@ def test_an_error_is_resent_and_the_third_closes_it_as_unclassified(tmp_path) ->
     assert rows[0]["claim_key"] == claimkinds35.claim_key("q1", "Fact one.")
     assert len(rows) == 4
     assert (ctx.run_dir / ".done-claimkinds.json").exists()
+
+
+def test_a_closed_row_carries_the_classifier_version_and_passes_the_kind_gate(tmp_path) -> None:
+    # Section 12: an unclassified claim stays in the denominator; a row without a version
+    # would make every gate consumer refuse the whole run folder.
+    async def failing(messages):
+        if "Fact one" in messages[-1]["content"] and "q1" in messages[-1]["content"]:
+            raise RuntimeError("boom")
+        return _reply()
+
+    for attempt in range(3):
+        ctx = _ctx(tmp_path, failing, resume=attempt > 0)
+        try:
+            _run(ctx)
+        except claimstage35.StageIncomplete:
+            pass
+    rows = _rows(ctx)
+    assert rows[0]["missing"] is True and rows[0]["kind"] is None
+    assert rows[0]["version"] == "v1"
+    kinds = kindgate35.saved_kinds(ctx.run_dir, "v1")
+    assert kinds[(claimkinds35.claim_key("q1", "Fact one."), False)] is None
 
 
 def test_an_unreadable_reply_is_saved_as_unreadable(tmp_path) -> None:
