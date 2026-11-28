@@ -321,6 +321,7 @@ def test_two_sided_rule_needs_same_row_same_sign() -> None:
         "holds": True,
         "rows": [13],
         "sign": -1,
+        "row_signs": {13: -1},
         "dataset_dependent": [],
     }
     assert same["H8a"]["correctness"]["holds"] is False
@@ -373,6 +374,74 @@ def test_h8b_sensitivity_agrees_only_with_the_h8b_sign() -> None:
     claims = factorial35._claims({**hypotheses, "H8a": hypotheses["H8b"]}, result)
     assert claims["faithfulness"] is None
     assert claims["correctness"].startswith("chunk size changes correctness")
+
+
+def _h8b_faithfulness_fixture(estimates: tuple[int, int]) -> tuple[list, dict]:
+    """Return answers and tables whose rows 16 and 17 have the given estimate signs."""
+    fb, fs = select35.CORE[0], select35.CORE[1]
+    t20k = {c: select35.Setup("4b", c, "4b", "on", True).name for c in (512, 1024, 2048)}
+    level = {512: 0.0, 1024: 0.1 * estimates[0], 2048: 0.1 * (estimates[0] + estimates[1])}
+    cells = {name: {"q0": level[c], "q1": level[c]} for c, name in t20k.items()}
+    answers = [
+        {"dataset": d, "setup": name, "qid": q, "run": 1, "cut_tokens": 20_000}
+        for d in (fb, fs)
+        for name in t20k.values()
+        for q in ("q0", "q1")
+    ]
+    tables = {
+        factorial35.FAITH: {fb: cells, fs: cells},
+        factorial35.CORRECT: {fb: cells, fs: cells},
+        "questions": {fb: ["q0", "q1"], fs: ["q0", "q1"]},
+    }
+    return answers, tables
+
+
+@pytest.mark.parametrize(
+    ("held", "estimates", "agrees", "claim"),
+    [
+        # Same sign on both rows: the old behaviour, pinned.
+        ((1, 1), (1, 1), (True, True), True),
+        ((-1, -1), (-1, -1), (True, True), True),
+        # Opposite signs (an inverted U or a U at 1,024): each row is judged on its own sign.
+        ((1, -1), (1, -1), (True, True), True),
+        ((-1, 1), (-1, 1), (True, True), True),
+        # One row agrees, one reverses: the claim stands on the agreeing row (any-row rule).
+        ((1, -1), (1, 1), (True, False), True),
+        # Both rows reverse: disagreement.
+        ((1, -1), (-1, 1), (False, False), False),
+    ],
+)
+def test_h8b_rows_are_judged_against_their_own_sign(
+    held: tuple[int, int],
+    estimates: tuple[int, int],
+    agrees: tuple[bool, bool],
+    claim: bool,
+) -> None:
+    """Section 7: agreement is per row against that row's own H8b sign."""
+    fb, fs = select35.CORE[0], select35.CORE[1]
+    counted = {d: {16: held[0], 17: held[1]} for d in (fb, fs)}
+    hypotheses = factorial35.verdicts(counted)
+    assert hypotheses["H8b"]["faithfulness"]["row_signs"] == {16: held[0], 17: held[1]}
+    answers, tables = _h8b_faithfulness_fixture(estimates)
+    result = factorial35._h8b_sensitivity(answers, tables, hypotheses)
+    assert result["agrees"] == {16: agrees[0], 17: agrees[1], 18: False, 19: False}
+    assert result["sign"] == {
+        16: held[0] if agrees[0] else 0,
+        17: held[1] if agrees[1] else 0,
+        18: 0,
+        19: 0,
+    }
+    claims = factorial35._claims(hypotheses, result)
+    registered = "chunk size changes faithfulness at a fixed pre-assembly evidence budget"
+    assert claims["faithfulness"] == (registered if claim else None)
+
+
+def test_opposite_signs_on_both_rows_keep_each_row_sign_in_the_verdict() -> None:
+    fb, fs = select35.CORE[0], select35.CORE[1]
+    got = factorial35.verdicts(_counted({fb: {16: 1, 17: -1}, fs: {16: 1, 17: -1}}))
+    h8b = got["H8b"]["faithfulness"]
+    assert h8b["holds"] is True and h8b["rows"] == [16, 17] and h8b["sign"] == 0
+    assert h8b["row_signs"] == {16: 1, 17: -1} and h8b["dataset_dependent"] == []
 
 
 def test_h6_financebench_sensitivity_table(planted: dict[str, Any]) -> None:

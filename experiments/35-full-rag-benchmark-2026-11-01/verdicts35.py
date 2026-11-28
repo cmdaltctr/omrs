@@ -27,8 +27,17 @@ def _both(counted: Mapping[str, Mapping[int, int]], rows: Sequence[int]) -> dict
         "holds": bool(holding),
         "rows": holding,
         "sign": signs.pop() if len(signs) == 1 else 0,
+        "row_signs": {r: fb[r] for r in holding},
         "dataset_dependent": [r for r in rows if fb.get(r, 0) * fs.get(r, 0) < 0],
     }
+
+
+def row_sign(held: Mapping[str, Any], row: int) -> int:
+    """Return the sign of a row inside a ``_both`` verdict: its own sign, 0 if it does not hold.
+
+    A verdict without ``row_signs`` (the same-sign case, built by hand) falls back to ``sign``.
+    """
+    return held.get("row_signs", {}).get(row, held["sign"]) if row in held["rows"] else 0
 
 
 def verdicts(counted: Mapping[str, Mapping[int, int]]) -> dict[str, Any]:
