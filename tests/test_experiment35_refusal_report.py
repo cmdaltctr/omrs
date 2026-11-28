@@ -13,8 +13,10 @@ Every expected number below is worked out by hand in its test.
 
 from __future__ import annotations
 
+import asyncio
 import json
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -25,6 +27,8 @@ from tests._exp35_label_fixtures import answer_row, judge_row, write_rows
 report = load("refusalreport35")
 bootstrap35 = load("bootstrap35")
 claimkinds35 = load("claimkinds35")
+claimstage35 = load("claimstage35")
+outputs35 = load("outputs35")
 
 TEXT = {
     "F1": "Alpha is beta",
@@ -166,6 +170,68 @@ def test_an_unparseable_verdict_counts_not_supported_as_in_the_join(tmp_path: Pa
 
 def test_counts_claim_texts_with_different_kinds_in_different_runs(tmp_path: Path) -> None:
     assert _run(tmp_path)["kind_disagreements"] == {"bioasq": 1}  # F2: factual and mixed
+
+
+def _key(qid: str, claim: str) -> str:
+    texts = claimkinds35.answer_claims(answer_row(qid, [TEXT[claim]]))
+    return claimkinds35.claim_key(qid, texts[0])
+
+
+def test_an_uncited_segment_does_not_overwrite_the_kind_of_a_cited_claim(tmp_path: Path) -> None:
+    out = _build(tmp_path)
+    folder = out / "bioasq" / "answer" / S1 / "run1"
+    # The uncited row comes after the cited one, as the claim-kinds stage writes them.
+    extra = {"claim_key": _key("q1", "F1"), "qid": "q1", "index": 0, "uncited": True}
+    with (folder / "claim-kinds.jsonl").open("a") as handle:
+        handle.write(json.dumps({**extra, "kind": "refusal", "version": "v1"}) + "\n")
+    claims = report._load_run(folder, "v1")["q1"].claims
+    assert [c.kind for c in claims] == ["factual", "refusal"]
+    report.write_report(out, gate_path=tmp_path / "gate.json", n_boot=200)
+    r = json.loads((out / "refusals.json").read_text())
+    # Same numbers as test_primary_faithfulness_uses_factual_and_mixed_claims_with_complete_cases.
+    assert _cell(r, "primary", "chat", S1)["mean"] == pytest.approx(0.75)
+
+
+def test_a_claim_the_stage_closed_unclassified_stays_in_the_report(tmp_path: Path) -> None:
+    # Drive the real claim-kinds stage on S2 run 2, with q1's classifier call failing 3 times.
+    out = _build(tmp_path)
+    folder = out / "bioasq" / "answer" / S2 / "run2"
+    (folder / "claim-kinds.jsonl").unlink()
+    (folder / ".done-answer.json").write_text("{}")
+
+    async def failing(messages: list[dict[str, str]]) -> Any:
+        if "Question: question q1" in messages[-1]["content"]:
+            raise RuntimeError("boom")
+        return SimpleNamespace(text="factual")
+
+    async def no_wait(_: float) -> None:
+        return None
+
+    for attempt in range(3):
+        args = SimpleNamespace(
+            classify_concurrency=4, rate_limit_attempts=1, prefreeze=False, smoke=False
+        )
+        ctx = SimpleNamespace(
+            layout=outputs35.Layout(out),
+            run_dir=folder,
+            questions=[SimpleNamespace(qid=q, text=f"question {q}") for q in ("q1", "q2", "q3")],
+            key={"seed": 1},
+            resume=attempt > 0,
+            args=args,
+            classifier=failing,
+            classifier_version="v1",
+        )
+        try:
+            asyncio.run(claimstage35.claimkinds_stage(ctx, sleep=no_wait))
+        except claimstage35.StageIncomplete:
+            pass
+    assert outputs35.read_rows(folder / "claim-kinds.jsonl")[0]["missing"] is True
+    assert [c.kind for c in report._load_run(folder, "v1")["q1"].claims] == [None]
+    report.write_report(out, gate_path=tmp_path / "gate.json", n_boot=200)
+    r = json.loads((out / "refusals.json").read_text())
+    assert r["unclassified_claims"]["bioasq"][S2] == 1
+    # The unclassified claim stays in the primary denominator: S2 run 2 q1 is still judged.
+    assert _cell(r, "primary", "chat", S2)["n"] == 2
 
 
 # --- primary faithfulness and missing outcomes -----------------------------------------------
