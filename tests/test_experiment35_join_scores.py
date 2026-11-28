@@ -120,6 +120,18 @@ def test_an_empty_answer_scores_correctness_zero_and_is_not_unjudged(built) -> N
     assert scores["q1"][CORRECT] == 0.0 and scores["q1"]["unjudged"] == []
 
 
+def test_an_empty_answer_with_a_ragas_nan_is_not_flagged_not_defined(built) -> None:
+    # Section 12: the Ragas score of an empty answer is not used, NaN included.
+    out, _, _ = built
+    folder = _folder(out)
+    _edit(folder / "answer.jsonl", "q1", answer="")
+    metric = {"score": None, "not_defined": "score is NaN"}
+    _edit(folder / "ragas.jsonl", "q1", metrics={CORRECT: metric})
+    scores = _scores(folder)
+    assert scores["q1"][CORRECT] == 0.0
+    assert scores["q1"]["unjudged"] == [] and scores["q1"]["not_defined"] == []
+
+
 def test_an_unparseable_verdict_counts_not_supported_and_is_counted(built) -> None:
     out, _, _ = built
     folder = _folder(out)

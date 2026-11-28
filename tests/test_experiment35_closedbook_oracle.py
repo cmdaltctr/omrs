@@ -21,7 +21,7 @@ from tests._exp35_fixtures import (
     stage_ctx,
 )
 
-from omrs.core.answer.stages import prepare_evidence
+from omrs.core.answer.stages import EMPTY_REPLY_ERROR, prepare_evidence
 
 closedbook35 = load("closedbook35")
 datasets35 = load("datasets35")
@@ -225,3 +225,53 @@ def test_each_closed_book_prompt_writes_its_own_trace(tmp_path: Path, asked: lis
     for kind in ("own", "rag"):
         folder = ctx.layout.run_dir("bioasq", f"closedbook-{kind}", SETUP, 1)
         assert [r["question_id"] for r in _lines(folder / "traces.jsonl")] == ["q0", "q1", "q2"]
+
+
+class ScriptedEngine(Engine):
+    """Stub engine whose ``answer`` returns the next scripted result, then the normal reply."""
+
+    def __init__(self, script: list[dict[str, Any]]) -> None:
+        super().__init__()
+        self.script = list(script)
+
+    async def answer(self, text: str, **kwargs: Any) -> dict[str, Any]:
+        if self.script:
+            self.answers.append(list(kwargs["rows"]))
+            return self.script.pop(0)
+        return await super().answer(text, **kwargs)
+
+
+def _oracle_ctx(tmp_path: Path, prepared: tuple[Path, Path], engine: Engine, **kw: Any) -> Any:
+    root, passages = prepared
+    return _selected(
+        tmp_path, "oracle", SETUP, kind="oracle", engine=engine, args={"passages_dir": passages},
+        questions=datasets35.load_questions("bioasq", root)[:1], **kw,
+    )  # fmt: skip
+
+
+def test_an_oracle_empty_reply_error_is_a_final_empty_answer(
+    tmp_path: Path, prepared: tuple[Path, Path]
+) -> None:
+    """Section 12: an empty reply is a returned empty answer, saved, never resent."""
+    reply = {"status": "error", "answer": None, "error": EMPTY_REPLY_ERROR}
+    engine = ScriptedEngine([reply])
+    ctx = _oracle_ctx(tmp_path, prepared, engine)
+    assert asyncio.run(oracle35.oracle_stage(ctx)) == 0
+    (row,) = _lines(ctx.run_dir / "answer.jsonl")
+    assert row["answer"] == "" and not row.get("missing")
+    assert len(engine.answers) == 1
+    assert not (ctx.run_dir / "answer.errors.jsonl").exists()
+    marker = json.loads((ctx.run_dir / ".done-answer.json").read_text(encoding="utf-8"))
+    assert marker["resent_calls"] == 0 and marker["closed_missing"] == []
+
+
+def test_a_billed_failed_oracle_attempt_keeps_its_usage_in_the_error_line(
+    tmp_path: Path, prepared: tuple[Path, Path]
+) -> None:
+    usage = {"input_tokens": 40, "output_tokens": 5, "cost_usd": 0.25}
+    engine = ScriptedEngine([{"status": "error", "answer": None, "error": "bad", "usage": usage}])
+    ctx = _oracle_ctx(tmp_path, prepared, engine)
+    with pytest.raises(stages35.StageIncomplete):
+        asyncio.run(oracle35.oracle_stage(ctx))
+    (line,) = _lines(ctx.run_dir / "answer.errors.jsonl")
+    assert line["usage"] == usage

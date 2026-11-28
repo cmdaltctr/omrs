@@ -275,7 +275,8 @@ def test_an_error_result_is_resent_and_closes_missing_after_three(tmp_path: Path
     assert rows[2] == {"qid": "q2", "missing": True, "error": "Generation failed: timeout"}
     marker = json.loads((ctx.run_dir / ".done-answer.json").read_text(encoding="utf-8"))
     assert marker["resent_calls"] == 2 and marker["closed_missing"] == ["q2"]
-    assert [r["qid"] for r in _lines(ctx.run_dir / "retrieval.jsonl")] == ["q0", "q1", "q3"]
+    # Search worked for q2: its saved list stays (section 12; G1 marks only failed searches).
+    assert [r["qid"] for r in _lines(ctx.run_dir / "retrieval.jsonl")] == ["q0", "q1", "q2", "q3"]
 
 
 @pytest.mark.parametrize("step", ["refusal", "empty"])
@@ -363,3 +364,69 @@ def test_a_billed_failed_attempt_keeps_its_usage_in_the_error_line(tmp_path: Pat
         {"input_tokens": 40, "output_tokens": 5, "cost_usd": 0.25},
         None,  # no usage reported: the line carries none
     ]
+
+
+# --- a closed-missing answer keeps its search list; a failed search keeps none (section 12, 15) ---
+
+determinism35 = load("determinism35")
+
+
+def _g1(ctx: Any, engine: Engine) -> int:
+    """Run G1 on *ctx*'s answer run; the search stage's single run saved the stub's lists."""
+    qids = [q.qid for q in ctx.questions]
+    ranked = [{"chunk_id": r["chunk_id"], "tokens": 1} for r in engine.search("x")]
+    search = ctx.layout.run_dir(ctx.dataset, "search", determinism35.search_setup(ctx.setup), 1)
+    search.mkdir(parents=True, exist_ok=True)
+    (search / "search.jsonl").write_text(
+        "".join(json.dumps({"qid": q, "chunks": ranked}) + "\n" for q in qids), encoding="utf-8"
+    )
+    return asyncio.run(determinism35.determinism_stage(ctx))
+
+
+def test_a_closed_missing_answer_keeps_its_search_list_and_passes_g1(tmp_path: Path) -> None:
+    # Each run sends q2 once: two runs stop after one error, the third closes it missing.
+    engine = Engine(script={"question 2?": ["error", "error", "error"]})
+    for n in range(2):
+        with pytest.raises(stages35.StageIncomplete):
+            _run(_ctx(tmp_path, engine, resume=n > 0))
+    ctx = _ctx(tmp_path, engine, resume=True)
+    assert _run(ctx) == 0
+    rows = _lines(ctx.run_dir / "answer.jsonl")
+    assert rows[2] == {"qid": "q2", "missing": True, "error": "Generation failed: timeout"}
+    kept = _lines(ctx.run_dir / "retrieval.jsonl")
+    assert [r["qid"] for r in kept] == ["q0", "q1", "q2", "q3"]
+    assert [c["chunk_id"] for c in kept[2]["chunks"]] == [f"ch{i}" for i in range(100)]
+    assert _g1(ctx, engine) == 0
+
+
+def test_a_stop_after_the_third_error_still_keeps_the_search_list(tmp_path: Path) -> None:
+    engine = Engine(script={"question 2?": ["error", "error"]})
+    for n in range(2):
+        with pytest.raises(stages35.StageIncomplete):
+            _run(_ctx(tmp_path, engine, resume=n > 0))
+    ctx = _ctx(tmp_path, engine, resume=True)
+    # The third error line is saved, then the run stops before the missing row is written.
+    errors = ctx.run_dir / "answer.errors.jsonl"
+    with errors.open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps({"id": "q2", "error": "Generation failed: timeout"}) + "\n")
+    engine.searches.clear()
+    assert _run(ctx) == 0
+    assert "question 2?" not in [t for t, _ in engine.searches]  # closed with no new search
+    assert [r["qid"] for r in _lines(ctx.run_dir / "retrieval.jsonl")] == ["q0", "q1", "q2", "q3"]
+    assert _g1(ctx, engine) == 0
+
+
+def test_a_search_that_failed_three_times_keeps_no_list_and_fails_g1(tmp_path: Path) -> None:
+    engine = Engine()
+    engine.fail_search.add("question 2?")
+    for n in range(3):
+        ctx = _ctx(tmp_path, engine, resume=n > 0)
+        if n < 2:
+            with pytest.raises(stages35.StageIncomplete):
+                _run(ctx)
+    assert _run(ctx) == 0
+    assert _lines(ctx.run_dir / "answer.jsonl")[2]["missing"] is True
+    assert [r["qid"] for r in _lines(ctx.run_dir / "retrieval.jsonl")] == ["q0", "q1", "q3"]
+    assert _g1(ctx, engine) == determinism35.EXIT_MISMATCH
+    report = json.loads((ctx.run_dir / "determinism.json").read_text(encoding="utf-8"))
+    assert [i["question_id"] for i in report["lists"]["incomplete"]] == ["q2"]
