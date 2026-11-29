@@ -36,7 +36,7 @@
 ## 7. Integration Verification, Tripwire, and RunPod Dry Run
 
 - [x] 7.1 Run the full Experiment 35 fast and slow test suites (`tests/test_experiment35_*.py` and `prefreeze/tests/test_*.py`), update the pinned fast-suite executed count in `tests/test_clean_base_tripwire.py`, and verify `./scripts/local_ci.sh` passes completely with 0 failures
-- [ ] 7.2 Run `bash experiments/35-full-rag-benchmark-2026-11-01/prefreeze/scripts/pod_setup35.sh --dry-run` and dry-check `launch35.sh` and `pod_test_session.sh` locally, then run a quick RunPod dry run against the feature branch confirming pod setup, `run_arms.py`, and nested CLI/stage commands resolve cleanly on Linux before merging to `v3` and freezing `plan.json`
+- [x] 7.2 Run `bash experiments/35-full-rag-benchmark-2026-11-01/prefreeze/scripts/pod_setup35.sh --dry-run` and dry-check `launch35.sh` and `pod_test_session.sh` locally, then run a quick RunPod dry run against the feature branch confirming pod setup, `run_arms.py`, and nested CLI/stage commands resolve cleanly on Linux before merging to `v3` and freezing `plan.json`
 
 ## Workflow follow-up
 
