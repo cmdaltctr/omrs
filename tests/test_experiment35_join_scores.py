@@ -132,6 +132,50 @@ def test_an_empty_answer_with_a_ragas_nan_is_not_flagged_not_defined(built) -> N
     assert scores["q1"]["unjudged"] == [] and scores["q1"]["not_defined"] == []
 
 
+def test_a_whitespace_only_answer_matches_empty_answer_scoring(built) -> None:
+    out, _, _ = built
+    folder = _folder(out)
+    _edit(folder / "answer.jsonl", "q1", answer="")
+    _edit(folder / "answer.jsonl", "q2", answer="   \n")
+    _edit(folder / "ragas.jsonl", "q1", metrics={}, not_judged="no answer text")
+    _edit(folder / "ragas.jsonl", "q2", metrics={}, not_judged="no answer text")
+    _edit(folder / "judge-chat.jsonl", "q1", verdicts=[], not_judged="no answer text")
+    _edit(folder / "judge-chat.jsonl", "q2", verdicts=[], not_judged="no answer text")
+    scores = _scores(folder)
+    for key in (
+        CORRECT,
+        "unjudged",
+        "not_defined",
+        "faithfulness_glm_factual",
+        "faithfulness_glm_factual_uncited",
+        "segments",
+        "uncited_segments",
+    ):
+        assert scores["q2"][key] == scores["q1"][key], key
+    assert scores["q2"][CORRECT] == 0.0
+    assert scores["q2"]["unjudged"] == []
+    assert scores["q2"]["not_defined"] == []
+    assert scores["q2"]["faithfulness_glm_factual"] is None
+    assert scores["q2"]["faithfulness_glm_factual_uncited"] is None
+
+
+def test_a_whitespace_only_answer_with_closed_or_nan_ragas_is_not_unjudged_or_undefined(
+    built,
+) -> None:
+    out, _, _ = built
+    folder = _folder(out)
+    _edit(folder / "answer.jsonl", "q1", answer="   \n")
+    _edit(folder / "answer.jsonl", "q2", answer=" \t\n ")
+    closed = [{"metric": CORRECT, "errors": 3, "error": "Timeout", "closed": True}]
+    _edit(folder / "ragas.jsonl", "q1", metrics={}, unjudged=closed)
+    _edit(folder / "ragas.jsonl", "q2", metrics={CORRECT: {"score": None, "not_defined": "NaN"}})
+    scores = _scores(folder)
+    for qid in ("q1", "q2"):
+        assert scores[qid][CORRECT] == 0.0
+        assert scores[qid]["unjudged"] == []
+        assert scores[qid]["not_defined"] == []
+
+
 def test_an_unparseable_verdict_counts_not_supported_and_is_counted(built) -> None:
     out, _, _ = built
     folder = _folder(out)

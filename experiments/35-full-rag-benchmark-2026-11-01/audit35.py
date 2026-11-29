@@ -1,34 +1,18 @@
 """Blind relevance audit for H3 of Experiment 35 (A18; pre-registration sections 11.3 and 21).
 
-The audit measures how far unjudged units bias the hybrid-on against hybrid-off
-contrast (row 4). It always runs, on every core dataset, and decides nothing.
+Measures unjudged-hit bias on the hybrid-on vs hybrid-off contrast (row 4) for every core
+dataset; descriptive only. Subcommands take ``--out`` (writes under ``<out>/audit`` or
+``--audit-dir``):
 
-Subcommands (all take ``--out``, the joined run output folder; files go in
-``<out>/audit`` unless ``--audit-dir`` says otherwise):
-
-- ``frame``: per core dataset, the (question, unit) pairs at ranks 1 to 3 in any
-  hybrid-on setup and in no hybrid-off setup (arm ``hon_only``), and the reverse
-  (arm ``hoff_only``), with no qrels judgement for the question. Reads the score
-  records of both halves (``ranked_units``); the 72 setups only (no ``-t20k``).
-  Placeholder units (no text) are left out. Writes ``frame.json``.
-- ``sample``: draws 50 pairs per arm per core dataset and writes
-  ``audit-sample.json`` (with arm, for the analysis) and
-  ``audit-items-blind.json`` (no arm, setup, score or rank, for the label page).
-  Draw order, one ``random.Random(20261120)``: datasets sorted, then arm
-  ``hoff_only``, then ``hon_only``; each arm's frame sorted by (question ID,
-  unit ID) and sampled with ``sample``; then all items shuffled with the same
-  generator. A frame under 50 gives all of it; both counts are recorded.
-- ``report``: reads the L1 and L2 label files and the optional resolutions
-  (``labels-relevance_audit-L1.json``, ``-L2.json``,
-  ``resolved-relevance_audit.json``) and writes ``audit-report.json``: share
-  relevant per dataset and arm with a 95% Wilson interval, the difference between
-  arms (hybrid on minus off) with a 95% percentile bootstrap by question (10,000
-  resamples, seed 20261145), "can't tell" both ways, and the estimated H3 bias.
-  Descriptive only: no decision, row or Holm family changes.
-
-Reference label: ``labelpage35.reference_labels``. Unit text comes from the prepared
-passages (``oracle35.unit_text``); the search stage saves none, so ``sample`` needs
-``--passages-dir``.
+- ``frame``: per core dataset, unjudged top-3 (question, unit) pairs exclusive to hybrid-on
+  (``hon_only``) or hybrid-off (``hoff_only``) across the 72 setups (no ``-t20k`` or
+  placeholder units). Writes ``frame.json``.
+- ``sample``: draws up to 50 pairs per arm/dataset with ``random.Random(20261120)``
+  (datasets sorted, ``hoff_only`` then ``hon_only``, sorted pairs, final shuffle); writes
+  ``audit-sample.json`` and ``audit-items-blind.json`` (unit text via ``--passages-dir``).
+- ``report``: reads L1/L2 labels and optional resolutions, then writes ``audit-report.json``
+  with Wilson shares, by-question bootstrap arm difference (10,000 resamples, seed
+  20261145), both "can't tell" readings, and exact Option 1 expected binary nDCG@10 bias.
 """
 
 from __future__ import annotations
@@ -70,6 +54,7 @@ CHOICES = (RELEVANT, NOT_RELEVANT, CANT_TELL)
 WAYS = {"cant_tell_as_not_relevant": 0.0, "cant_tell_as_relevant": 1.0}
 Pair = tuple[str, str]
 Frame = dict[str, dict[str, list[Pair]]]
+_IDCG = tuple(sum(1.0 / math.log2(r + 1) for r in range(1, k + 1)) for k in range(11))
 
 
 def _arm_of(setup: str) -> str | None:
@@ -153,16 +138,8 @@ def build_items(
 
 def blind_items(items: Sequence[Mapping[str, str]]) -> list[dict[str, str]]:
     """Return the label-page items: no arm, setup, score or rank."""
-    return [
-        {
-            "item_id": i["item_id"],
-            "dataset": i["dataset"],
-            "question": i["question"],
-            "reference": i["reference"],
-            "unit_text": i["unit_text"],
-        }
-        for i in items
-    ]
+    keys = ("item_id", "dataset", "question", "reference", "unit_text")
+    return [{k: i[k] for k in keys} for i in items]
 
 
 def reference(
@@ -195,10 +172,7 @@ def _group(items: Sequence[Mapping[str, Any]]) -> dict[str, dict[str, list[Mappi
 
 
 def _share(count: float, n: int) -> dict[str, Any]:
-    return {
-        "share": count / n if n else None,
-        "wilson": list(wilson(int(count), n)) if n else None,
-    }
+    return {"share": count / n if n else None, "wilson": list(wilson(int(count), n)) if n else None}
 
 
 def shares(
@@ -270,21 +244,52 @@ def difference(
     return out
 
 
+def _expected_inv_idcg(base: int, trials: Sequence[tuple[int, float]]) -> float:
+    """Return E[1 / IDCG(base + B)] for independent Binomial trials, ``base >= 1``."""
+    cap = max(0, 10 - base)
+    if cap == 0:
+        return 1.0 / _IDCG[10]
+    dist = [1.0] + [0.0] * cap
+    for n, p in trials:
+        q = 1.0 - p
+        for _ in range(n):
+            dist[cap] += dist[cap - 1] * p
+            for k in range(cap - 1, 0, -1):
+                dist[k] = dist[k] * q + dist[k - 1] * p
+            dist[0] *= q
+    return math.fsum(prob / _IDCG[base + b] for b, prob in enumerate(dist) if prob)
+
+
 def _adjusted(
     row: Mapping[str, Any],
-    members: Mapping[str, set[Pair]],
+    by_q: Mapping[str, Mapping[str, set[str]]],
     share: Mapping[str, float],
     gold: set[str],
 ) -> float:
-    """Return nDCG@10 of one record with frame units at ranks 1 to 3 given the arm's share."""
-    arm = _arm_of(row["setup"])
-    pairs = members.get(arm or "", set())
-    ideal = sum(1.0 / math.log2(r + 1) for r in range(1, min(len(gold), 10) + 1))
-    extra = 0.0
+    """Return exact expected binary nDCG@10 of one record under query-level audit shares."""
+    arm, qid = _arm_of(row["setup"]) or "", str(row["qid"])
+    u_on = by_q.get("hon_only", {}).get(qid, set()) - gold
+    u_off = by_q.get("hoff_only", {}).get(qid, set()) - gold
+    n_on, n_off = len(u_on), len(u_off)
+    p_on, p_off = float(share.get("hon_only", 0.0)), float(share.get("hoff_only", 0.0))
+    if (not n_on or not p_on) and (not n_off or not p_off):
+        return float(row["ndcg_at_10"])
+    r_gold = len(gold)
+    base = 0.0
+    if r_gold:
+        d0 = float(row["ndcg_at_10"]) * _IDCG[min(r_gold, 10)]
+        base = d0 * _expected_inv_idcg(r_gold, ((n_on, p_on), (n_off, p_off)))
+    arm_units, p_arm = (u_on, p_on) if arm == "hon_only" else (u_off, p_off)
+    seen: set[str] = set()
+    gain = 0.0
     for rank, unit in enumerate(row["ranked_units"][:TOP], start=1):
-        if (str(row["qid"]), unit) in pairs and unit not in gold:
-            extra += share[arm or ""] / math.log2(rank + 1)
-    return float(row["ndcg_at_10"]) + (extra / ideal if ideal else 0.0)
+        if unit in arm_units and unit not in seen:
+            seen.add(unit)
+            gain += p_arm / math.log2(rank + 1)
+    if not gain:
+        return base
+    rem = ((n_on - (arm == "hon_only"), p_on), (n_off - (arm == "hoff_only"), p_off))
+    return base + gain * _expected_inv_idcg(r_gold + 1, rem)
 
 
 def _row4(records: Sequence[Mapping[str, Any]], dataset: str) -> float:
@@ -299,21 +304,23 @@ def bias(
     arm_shares: Mapping[str, Mapping[str, float]],
     gold: Mapping[str, Mapping[str, set[str]]],
 ) -> dict[str, dict[str, float]]:
-    """Return per dataset the reported row 4, the adjusted row 4 and their difference.
+    """Return per dataset the reported row 4, adjusted row 4 and their difference (H3).
 
-    Row 4 is hybrid on minus off, marginal over the other factors (hypothesis H3).
-    Per setup and question, each unjudged unit at ranks 1 to 3 that sits in the
-    setup's arm frame counts with gain equal to that arm's audited share; units
-    in both arms' top 3, ranks 4 to 10 and the ideal DCG stay as reported.
+    Per question, each arm-exclusive unjudged unit in the top-3 frame is independently
+    relevant with its arm's audited share; each setup's adjusted nDCG@10 is the exact
+    expected binary nDCG@10 under that shared query-level relevance distribution.
     """
     rows = [r for r in records if _arm_of(r["setup"]) is not None]
     out: dict[str, dict[str, float]] = {}
     for dataset, per in sorted(frames.items()):
         mine = [r for r in rows if r["dataset"] == dataset]
-        members = {arm: set(map(tuple, pairs)) for arm, pairs in per.items()}
+        by_q: dict[str, dict[str, set[str]]] = {}
+        for arm, pairs in per.items():
+            for qid, unit in pairs:
+                by_q.setdefault(arm, {}).setdefault(str(qid), set()).add(unit)
         share = arm_shares[dataset]
         adjusted = [
-            {**r, factorial35.NDCG: _adjusted(r, members, share, gold[dataset][str(r["qid"])])}
+            {**r, factorial35.NDCG: _adjusted(r, by_q, share, gold[dataset][str(r["qid"])])}
             for r in mine
         ]
         reported, new = _row4(mine, dataset), _row4(adjusted, dataset)
@@ -366,13 +373,11 @@ def load_questions(names: Iterable[str]) -> dict[str, dict[str, Any]]:
 def load_gold(names: Iterable[str]) -> dict[str, dict[str, set[str]]]:
     """Return per dataset and question the gold units used by the scores."""
     root = datasets35.data_root()
-    return {
-        n: {
-            q: set(g.units)
-            for q, g in scoring35.gold_table(n, datasets35.load_questions(n, root)).items()
-        }
-        for n in sorted(names)
-    }
+    out: dict[str, dict[str, set[str]]] = {}
+    for n in sorted(names):
+        table = scoring35.gold_table(n, datasets35.load_questions(n, root))
+        out[n] = {q: set(g.units) for q, g in table.items()}
+    return out
 
 
 def load_texts(
@@ -381,11 +386,7 @@ def load_texts(
     passages: Path | None,
     pages: Callable[[str, str], str | None] | None,
 ) -> dict[tuple[str, str, str], str]:
-    """Return the text of each needed (dataset, question, unit), read as the oracle stage reads it.
-
-    The search stage saves no chunk text (section 14.2), so the text comes from
-    the prepared passage files (``oracle35.unit_text``) and, for FinanceBench,
-    from the page reader.
+    """Return unit text for each needed (dataset, qid, unit) via passages or page reader.
 
     Raises:
         datasets35.DatasetError: A unit has no text.

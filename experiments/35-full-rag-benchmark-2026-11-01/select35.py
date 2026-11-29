@@ -15,47 +15,26 @@ import hashlib
 import json
 import math
 import os
-import re
+import sys
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+EXP_DIR = Path(__file__).resolve().parent
+for _folder in (EXP_DIR.parent.parent, EXP_DIR):
+    if str(_folder) not in sys.path:
+        sys.path.insert(0, str(_folder))
+
+import arms  # noqa: E402
+from arms import CHUNKS, EMBEDDERS, HYBRIDS, RERANKERS, ArmConfigError, Setup  # noqa: E402
+
 CORE = ("financebench", "freshstack", "bioasq")
-EMBEDDERS = ("0.6b", "4b", "8b")
-CHUNKS = (512, 1024, 2048)
-RERANKERS = ("off", "0.6b", "4b", "8b")
-HYBRIDS = ("off", "on")
 NDCG = "ndcg_at_10"
 WITHIN = 0.01 + 1e-9
-
-_SETUP = re.compile(r"^e(0\.6b|4b|8b)-c(512|1024|2048)-r(off|0\.6b|4b|8b)-h(off|on)(-t20k)?$")
 
 
 class SelectionError(ValueError):
     """The saved scores cannot feed the selection rule. The message names the gap."""
-
-
-@dataclass(frozen=True)
-class Setup:
-    """The factor levels of one setup name."""
-
-    embedder: str
-    chunk: int
-    reranker: str
-    hybrid: str
-    t20k: bool = False
-
-    @property
-    def name(self) -> str:
-        """Return the setup name, ``e<embedder>-c<chunk>-r<reranker>-h<hybrid>[-t20k]``."""
-        tail = "-t20k" if self.t20k else ""
-        return f"e{self.embedder}-c{self.chunk}-r{self.reranker}-h{self.hybrid}{tail}"
-
-    @property
-    def index(self) -> str:
-        """Return the index name, ``e<embedder>-c<chunk>``."""
-        return f"e{self.embedder}-c{self.chunk}"
 
 
 def parse_setup(name: str) -> Setup:
@@ -64,11 +43,10 @@ def parse_setup(name: str) -> Setup:
     Raises:
         SelectionError: The name does not follow the setup grid.
     """
-    found = _SETUP.match(name)
-    if not found:
-        raise SelectionError(f"not a setup name: {name!r}")
-    embedder, chunk, reranker, hybrid, t20k = found.groups()
-    return Setup(embedder, int(chunk), reranker, hybrid, bool(t20k))
+    try:
+        return arms.parse_setup(name)
+    except ArmConfigError as exc:
+        raise SelectionError(str(exc)) from exc
 
 
 SEARCH_SETUPS = tuple(
@@ -264,7 +242,6 @@ def main(argv: Sequence[str] | None = None) -> int:
     """
     import argparse
 
-    import arms
     import datasets35
     import outputs35
     import split35
@@ -310,7 +287,4 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    import sys
-
-    sys.path[:0] = [str(Path(__file__).resolve().parents[2])]
     sys.exit(main())

@@ -239,3 +239,33 @@ def test_undefined_kappa_resamples_take_0_and_count() -> None:
     assert 50 < kappa["undefined"] <= 100
     assert kappa["testable"] is True
     assert kappa["lower"] == 0.0  # the undefined resamples sit at 0, below index 50
+
+
+def test_empty_and_whitespace_answers_stay_unscored_from_ragas_output(tmp_path: Path) -> None:
+    from tests import _exp35_ragas_fixtures as ragas_fx
+
+    out = tmp_path / "out"
+    setup = "e4b-c512-roff-hoff"
+    run_dir = out / "bioasq" / "answer" / setup / "run1"
+    qids = [f"q{k}" for k in range(22)]
+    answers = [ragas_fx.answer_row(q) for q in qids]
+    answers[0]["answer"] = ""
+    answers[1]["answer"] = "   \n"
+    ragas_fx.write_answers(run_dir, answers)
+
+    script, router = ragas_fx.Script(), ragas_fx.Router()
+    c = ragas_fx.ctx(run_dir, qids, router, smoke=True)
+    assert ragas_fx.run(c, ragas_fx.parts(script, router)) == 0
+
+    items = [{"item_id": f"id-{q}", "dataset": "bioasq", "qid": q, "setup": setup} for q in qids]
+    labels = {
+        item["item_id"]: ("correct" if k % 2 == 0 else "not_correct")
+        for k, item in enumerate(items)
+    }
+    scores = correct35._scores(out, items)
+    assert scores["id-q0"] is None
+    assert scores["id-q1"] is None
+    assert all(scores[f"id-q{k}"] is not None for k in range(2, 22))
+    result = correct35.agree(items, labels, scores, n=200)["bioasq"]
+    assert result["unscored"] == 2
+    assert result["cant_tell_not_correct"]["n"] == 20

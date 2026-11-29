@@ -56,6 +56,17 @@ def test_seventy_two_setups() -> None:
     assert select35.parse_setup("e0.6b-c1024-r8b-hon").reranker == "8b"
 
 
+def test_setup_is_shared_with_arms_and_invalid_name_raises_selection_error() -> None:
+    arms = load("arms")
+    assert select35.Setup is arms.Setup
+    assert select35.EMBEDDERS == arms.EMBEDDERS
+    assert select35.CHUNKS == arms.CHUNKS
+    assert select35.RERANKERS == arms.RERANKERS
+    assert select35.HYBRIDS == arms.HYBRIDS
+    with pytest.raises(select35.SelectionError):
+        select35.parse_setup("not-a-setup")
+
+
 def test_within_tolerance_on_unrounded_scores() -> None:
     assert 0.31 - 0.30 == 0.010000000000000009
     assert select35.within(0.31, 0.30)

@@ -19,8 +19,8 @@ scored one. The third error of a metric (first send plus 2 resends, across
 resumes) closes it: the final row keeps it in ``unjudged`` with ``closed: true``.
 A metric call that returns NaN (or no number) returned content: the score is
 saved as ``null`` with ``not_defined``, counted in the summary, never resent and
-never counted toward the cap (review R2-14). A returned empty answer is judged
-like any other answer; only a missing or error row gets ``not_judged`` (R2-03).
+never counted toward the cap (review R2-14). A missing, error, empty or
+whitespace-only answer gets ``not_judged`` with no judge calls.
 Side files drop a cut last line on read (R2-09).
 A rate-limit stop (the hosted gate) returns :data:`EXIT_RATE_LIMIT`. The answer
 in flight keeps the metrics it had scored as a partial row, so ``--resume``
@@ -356,7 +356,7 @@ async def _run(
             qid = queue.get_nowait()
             answer = answers.get(qid) or {}
             text = None if answer.get("error") or answer.get("missing") else answer.get("answer")
-            if text is None:  # no returned answer; an empty one is judged (review R2-03)
+            if not (text or "").strip():
                 rows.submit(qid, _row(header, qid, {}, {}, [], NO_ANSWER))
                 continue
             sample = {

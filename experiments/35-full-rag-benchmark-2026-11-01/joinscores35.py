@@ -97,12 +97,16 @@ def _faithfulness(
     return *shares, unparseable
 
 
+def _has_text(answer: Mapping[str, Any]) -> bool:
+    return bool((answer.get("answer") or "").strip())
+
+
 def _correctness(answer: Mapping[str, Any], row: Mapping[str, Any] | None) -> float | None:
     """Return the correctness, or None when no score was saved (see ``_unjudged``).
 
     An answer with no text scores 0: Ragas gets no text, as for a missing answer.
     """
-    if answer.get("missing") or not answer.get("answer"):
+    if answer.get("missing") or not _has_text(answer):
         return 0.0
     metric = ((row or {}).get("metrics") or {}).get(CORRECT) or {}
     return metric.get("score")
@@ -116,7 +120,7 @@ def _unjudged(answer: Mapping[str, Any], judge: Any, ragas: Any) -> list[str]:
     if judge is None or judge.get("missing"):
         found += list(FAITH_KEYS)
     closed = {u["metric"] for u in (ragas or {}).get("unjudged") or [] if u.get("closed")}
-    if answer.get("answer") and (ragas is None or CORRECT in closed):
+    if _has_text(answer) and (ragas is None or CORRECT in closed):
         found.append(CORRECT)
     return found
 
@@ -182,7 +186,7 @@ def answer_scores(
                 "unjudged": unjudged,
                 "not_defined": (
                     []
-                    if answer.get("missing") or not answer.get("answer")
+                    if answer.get("missing") or not _has_text(answer)
                     else _not_defined(ragas.get(qid))
                 ),
                 "unparseable_verdicts": unparseable,

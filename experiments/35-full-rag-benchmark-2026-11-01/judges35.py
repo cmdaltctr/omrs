@@ -19,8 +19,9 @@ saved answer of one run folder with each named judge, one row per answer in
   and ``closed_claims``, so the join counts it as unjudged. A ``chat``
   failure that leaves a claim open stops the stage with exit code 4 once the
   calls in flight have finished (:class:`ClaimCallStop`).
-* An answer with no text (missing or empty) gets a ``not_judged`` row and
-  no call. A ``chat`` rate limit past the attempt limit stops with exit 5.
+* An answer with no text (missing, empty or whitespace-only) gets a
+  ``not_judged`` row and no call. A ``chat`` rate limit past the attempt limit
+  stops with exit 5.
 """
 
 from __future__ import annotations
@@ -207,7 +208,7 @@ async def judge_one(ctx: stages35.Ctx, name: str, answers: Mapping[str, Mapping]
         async def one(qid: str) -> None:
             answer = answers.get(qid) or {"missing": True}
             started = stagekit35.clock()
-            if answer.get("missing") or not answer.get("answer"):
+            if answer.get("missing") or not (answer.get("answer") or "").strip():
                 row = _row(qid, name, [], 0.0, NO_TEXT)
                 kept.submit(qid, row, _trace(ctx, name, qid, row, None))
                 return

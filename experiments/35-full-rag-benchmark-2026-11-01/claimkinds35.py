@@ -13,26 +13,18 @@ stop. A reply that is not one of the three kinds is saved as ``unreadable``.
 
 from __future__ import annotations
 
-import asyncio
 import hashlib
 import json
-from collections import Counter
-from collections.abc import Awaitable, Callable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-from outputs35 import read_rows, write_json
+from outputs35 import read_rows
 
 from omrs.core.answer.verify import split_claims
 
 KINDS = ("factual", "refusal", "mixed")
 UNREADABLE = "unreadable"
-#: Exit code of a stage stopped by the rate-limit gate (design D2).
-EXIT_RATE_LIMIT = 5
-STAGE = "claimkinds"
-
-#: A model call: takes chat messages, returns the reply text.
-ModelCall = Callable[[list[dict[str, str]]], Awaitable[str]]
 
 PROMPT = """You sort one sentence from an answer into one of three kinds.
 
@@ -157,11 +149,6 @@ def parse_kind(reply: str) -> str:
     return word if word in KINDS else UNREADABLE
 
 
-async def classify(call: ModelCall, prompt: str, question: str, claim: str) -> str:
-    """Classify one claim through *call*."""
-    return parse_kind(await call(messages(prompt, question, claim)))
-
-
 def _todo(run_dir: Path, saved: set[str]) -> list[dict[str, Any]]:
     """Return the claims of a run still to classify, aligned against every judge row."""
     answers = read_rows(run_dir / "answer.jsonl")
@@ -184,67 +171,3 @@ def _todo(run_dir: Path, saved: set[str]) -> list[dict[str, Any]]:
                 seen.add(key)
                 todo.append({"claim_key": key, "qid": qid, "index": index, "claim": claim})
     return todo
-
-
-async def claimkinds_stage(
-    run_dir: Path,
-    questions: Mapping[str, str],
-    call: ModelCall,
-    *,
-    prompt: str,
-    version: str,
-    env_check: Callable[[Path], None],
-    concurrency: int = 16,
-    resume: bool = False,
-    stop_errors: tuple[type[BaseException], ...] = (),
-) -> int:
-    """Classify every claim of one run folder; write ``claim-kinds.jsonl`` there.
-
-    Args:
-        run_dir: ``<out>/<dataset>/<setup>/run<n>``.
-        questions: Question text by question ID.
-        call: The gated model call.
-        prompt: The fixed prompt (:func:`build_prompt`).
-        version: The classifier version (:func:`classifier_version`).
-        env_check: The environment check of task 5.6, run before any call.
-        concurrency: Calls in flight (``--classify-concurrency``).
-        resume: Skip claims already saved; without it an existing file is refused.
-        stop_errors: Exceptions that stop the stage (the gate's rate-limit stop).
-
-    Returns:
-        0 when every claim has a kind, or :data:`EXIT_RATE_LIMIT` after a stop.
-    """
-    out = run_dir / "claim-kinds.jsonl"
-    done = run_dir / f".done-{STAGE}.json"
-    if out.exists() and not resume:
-        raise RuntimeError(f"{out} exists; use --resume")
-    env_check(run_dir)
-    if done.exists():
-        return 0
-    saved = {r["claim_key"] for r in read_rows(out)}
-    todo = _todo(run_dir, saved)
-    gate = asyncio.Semaphore(concurrency)
-
-    async def one(item: dict[str, Any]) -> str:
-        async with gate:
-            return await classify(call, prompt, questions[item["qid"]], item["claim"])
-
-    results = await asyncio.gather(*(one(i) for i in todo), return_exceptions=True)
-    stopped = False
-    with out.open("a", encoding="utf-8") as handle:
-        for item, kind in zip(todo, results, strict=True):
-            if isinstance(kind, stop_errors):
-                stopped = True
-                continue
-            if isinstance(kind, BaseException):
-                raise kind
-            row = {k: item[k] for k in ("claim_key", "qid", "index")}
-            handle.write(json.dumps({**row, "kind": kind, "version": version}) + "\n")
-    if stopped:
-        return EXIT_RATE_LIMIT
-    kinds = Counter(r["kind"] for r in read_rows(out))
-    write_json(
-        done,
-        {"claims": sum(kinds.values()), "kinds": dict(sorted(kinds.items())), "version": version},
-    )
-    return 0
