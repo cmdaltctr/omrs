@@ -77,19 +77,29 @@ def test_a_wrong_ragas_version_stops_before_any_call_and_names_both(
     assert script.prompts == [] and router.opened == 0
 
 
-def test_an_answer_with_an_error_is_not_judged_and_an_empty_answer_is(tmp_path: Path) -> None:
-    # Review R2-03: a returned empty answer is a final answer (section 12) and gets scores.
+def test_an_error_empty_or_whitespace_answer_is_not_judged(tmp_path: Path) -> None:
     run_dir = tmp_path / "run1"
-    answers = [answer_row("q0", error="generation failed"), answer_row("q1"), answer_row("q2")]
+    answers = [
+        answer_row("q0", error="generation failed"),
+        answer_row("q1"),
+        answer_row("q2"),
+        answer_row("q3"),
+    ]
     answers[2]["answer"] = ""
+    answers[3]["answer"] = "   \n"
     write_answers(run_dir, answers)
     script, router = Script(), Router()
-    assert run(ctx(run_dir, ["q0", "q1", "q2"], router), parts(script, router)) == 0
+    assert run(ctx(run_dir, ["q0", "q1", "q2", "q3"], router), parts(script, router)) == 0
     saved = {r["qid"]: r for r in rows(run_dir)}
-    assert saved["q0"]["not_judged"] == "no answer text"
-    assert saved["q0"]["metrics"] == {} and saved["q0"]["calls"] == []
-    assert saved["q2"]["not_judged"] is None and sorted(saved["q2"]["metrics"]) == sorted(FIVE)
-    assert {p.split("|")[1] for p in script.prompts} == {"q1", "q2"}
+    for qid in ("q0", "q2", "q3"):
+        assert saved[qid]["not_judged"] == "no answer text"
+        assert saved[qid]["metrics"] == {}
+        assert saved[qid]["calls"] == []
+        assert saved[qid]["unjudged"] == []
+    assert saved["q1"]["not_judged"] is None and sorted(saved["q1"]["metrics"]) == sorted(FIVE)
+    assert {p.split("|")[1] for p in script.prompts} == {"q1"}
+    summary = json.loads((run_dir / "ragas-summary.json").read_text(encoding="utf-8"))
+    assert summary["not_judged"] == 3 and summary["rows"] == 4
 
 
 def test_a_missing_answer_row_is_not_judged(tmp_path: Path) -> None:

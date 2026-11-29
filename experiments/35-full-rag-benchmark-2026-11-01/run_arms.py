@@ -73,28 +73,28 @@ for _folder in (PROJECT_ROOT, EXP_DIR):
     if str(_folder) not in sys.path:
         sys.path.insert(0, str(_folder))
 
-import answers35  # noqa: E402
-import arms  # noqa: E402
-import claimstage35  # noqa: E402
-import cli35  # noqa: E402
-import closedbook35  # noqa: E402
-import datasets35  # noqa: E402
-import determinism35  # noqa: E402
-import hostedusage35  # noqa: E402
-import judges35  # noqa: E402
-import lengthcheck35  # noqa: E402
-import oracle35  # noqa: E402
-import outputs35  # noqa: E402
-import ragas35  # noqa: E402
-import scoring35  # noqa: E402
-import search35  # noqa: E402
-import stagekit35  # noqa: E402
-import stages35  # noqa: E402
-import zai35  # noqa: E402
+from analysis import hostedusage35, lengthcheck35, scoring35  # noqa: E402
 from experiments._lib import router_env  # noqa: E402
 from experiments._lib.hosted_calls import RateLimitStop  # noqa: E402
 from experiments._lib.preflight import PreflightError  # noqa: E402
 from experiments._lib.trace import TraceWriter  # noqa: E402
+from harness import (  # noqa: E402
+    answers35,
+    arms,
+    claimstage35,
+    cli35,
+    closedbook35,
+    datasets35,
+    determinism35,
+    judges35,
+    oracle35,
+    outputs35,
+    ragas35,
+    search35,
+    stagekit35,
+    stages35,
+    zai35,
+)
 
 from omrs.capabilities import resolve_pdf_reader  # noqa: E402
 
@@ -167,7 +167,7 @@ def main(argv: Sequence[str] | None = None, *, deps: Any = None) -> int:
     argv = list(argv if argv is not None else sys.argv[1:])
     args = cli35.parse_args(argv)
     if deps is None:
-        from live35 import LiveDeps
+        from harness.live35 import LiveDeps
 
         deps = LiveDeps()
     kind = arms.STAGE_KINDS[args.stage]

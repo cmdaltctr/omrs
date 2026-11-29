@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import functools
 import hashlib
-import importlib.util
+import importlib
 import json
 import sys
 from pathlib import Path
@@ -18,6 +18,112 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 FOLDER = ROOT / "experiments" / "35-full-rag-benchmark-2026-11-01"
+
+_PACKAGE_MEMBERS: dict[str, tuple[str, ...]] = {
+    "harness": (
+        "answers35",
+        "arms",
+        "budget35",
+        "claimkinds35",
+        "claimstage35",
+        "cli35",
+        "closedbook35",
+        "context35",
+        "datasets35",
+        "determinism35",
+        "judges35",
+        "live35",
+        "oracle35",
+        "osf35",
+        "outputs35",
+        "prepare35",
+        "ragas35",
+        "ragas35_judge",
+        "ragas_stage",
+        "rebuild35",
+        "release35",
+        "search35",
+        "segments35",
+        "split35",
+        "stagekit35",
+        "stages35",
+        "zai35",
+    ),
+    "analysis": (
+        "alpha_runner35",
+        "alphandcg35",
+        "analyse35",
+        "audit35",
+        "bootstrap35",
+        "bounds35",
+        "cells35",
+        "contamination35",
+        "crosstable35",
+        "differential35",
+        "factorial35",
+        "hostedusage35",
+        "join35",
+        "joinscores35",
+        "lengthcheck35",
+        "mde35",
+        "pooled35",
+        "reportextra35",
+        "reporttables35",
+        "score35",
+        "scoring35",
+        "searchcost35",
+        "select35",
+        "unjudged35",
+        "verdicts35",
+    ),
+    "labelling": (
+        "claimcontext35",
+        "correct35",
+        "faithpool35",
+        "gateref35",
+        "guidelines35",
+        "kindgate35",
+        "labelaids35",
+        "labelpage35",
+        "labelpage_assets35",
+        "labelrender35",
+        "labels35",
+        "refusalreport35",
+        "refusals35",
+    ),
+    "prefreeze.watch": (
+        "create_pod35",
+        "mac_watch35",
+        "runpod_ssh35",
+        "watch_inputs35",
+        "watch_modes35",
+        "watch_offsite35",
+        "watch_pod35",
+        "watch_podstop35",
+        "watch_stages35",
+        "watch_stop35",
+        "watch_zai35",
+    ),
+    "prefreeze.checks": (
+        "aggrefact_lib",
+        "bm25_calibration35",
+        "idle_repro35",
+        "kinds_recheck35",
+        "measure_answers",
+        "measure_lib",
+        "measure_live",
+        "rerank_check35",
+        "rerank_scorers35",
+        "run_aggrefact",
+        "run_glm_chat",
+        "score_aggrefact",
+        "verify35",
+    ),
+}
+_CANONICAL_MODULES: dict[str, str] = {
+    "run_arms": "run_arms",
+    **{mod: f"{pkg}.{mod}" for pkg, mods in _PACKAGE_MEMBERS.items() for mod in mods},
+}
 
 _EMBED = {
     "embedding-baseline-4b": "Qwen3-Embedding-4B-Q8_0.gguf",
@@ -39,18 +145,12 @@ FS_CORPUS_FILE = "train-00000-of-00001.parquet"
 
 
 def load(name: str) -> ModuleType:
-    """Import one experiment module by path, once per name."""
+    """Import one experiment module by its canonical package path, once per name."""
     for folder in (ROOT, FOLDER):
         if str(folder) not in sys.path:
             sys.path.insert(0, str(folder))
-    if name in sys.modules:
-        return sys.modules[name]
-    spec = importlib.util.spec_from_file_location(name, FOLDER / f"{name}.py")
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[name] = module
-    spec.loader.exec_module(module)
-    return module
+    dotted = _CANONICAL_MODULES.get(name, name)
+    return importlib.import_module(dotted)
 
 
 def _model(role: str, file: str, digest: str, args: dict[str, Any]) -> dict[str, Any]:

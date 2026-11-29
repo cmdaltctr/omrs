@@ -180,6 +180,39 @@ def test_difference_is_hybrid_on_minus_off_with_the_registered_bootstrap() -> No
     assert (got["lower"], got["upper"]) == (want.lower, want.upper)
 
 
+def _idcg(k: int) -> float:
+    return sum(1.0 / math.log2(r + 1) for r in range(1, min(k, 10) + 1))
+
+
+def _ndcg_at_10(ranked: list[str], relevant: set[str]) -> float:
+    ideal = _idcg(len(relevant))
+    if not ideal:
+        return 0.0
+    dcg = sum(1.0 / math.log2(r + 1) for r, u in enumerate(ranked[:10], start=1) if u in relevant)
+    return dcg / ideal
+
+
+def _setup_adjusted(
+    setup: str,
+    qid: str,
+    ranked: list[str],
+    ndcg: float,
+    frame: dict[str, list[tuple[str, str]]],
+    shares: dict[str, float],
+    gold: set[str],
+) -> float:
+    """Return the adjusted nDCG@10 of one setup via ``audit35.bias`` against a zero opponent."""
+    is_on = setup in (ON, ON2)
+    other = {ON: OFF, ON2: OFF2, OFF: ON, OFF2: ON2}[setup]
+    records = [
+        {**_rec(setup, qid, ranked), "ndcg_at_10": ndcg},
+        {**_rec(other, qid, []), "ndcg_at_10": 0.0},
+    ]
+    out = audit35.bias(records, {"bioasq": frame}, {"bioasq": shares}, {"bioasq": {qid: gold}})
+    row4 = out["bioasq"]["adjusted_row4"]
+    return row4 if is_on else -row4
+
+
 def test_bias_moves_row_4_by_the_audited_share_at_ranks_1_to_3() -> None:
     records = [
         _rec(ON, "q1", ["g1", "f1", "z"]),
@@ -194,14 +227,14 @@ def test_bias_moves_row_4_by_the_audited_share_at_ranks_1_to_3() -> None:
     shares = {"bioasq": {"hon_only": 0.5, "hoff_only": 0.25}}
     out = audit35.bias(records, frame, shares, gold)["bioasq"]
     assert out["reported_row4"] == pytest.approx(0.0)
-    adjusted = (0.5 - 0.25) / math.log2(3) / 2  # q1 only moves; mean over 2 questions
+    adjusted = (0.5 - 0.25) / math.log2(3) / _idcg(2) / 2  # q1 only moves; mean over 2 questions
     assert out["adjusted_row4"] == pytest.approx(adjusted)
     assert out["bias"] == pytest.approx(adjusted)
 
 
-def test_bias_leaves_ranks_4_and_up_and_idcg_unchanged() -> None:
+def test_bias_leaves_ranks_4_and_up_uncredited() -> None:
     records = [
-        _rec(ON, "q1", ["g1", "a", "b", "f1"]),  # f1 at rank 4: no change
+        _rec(ON, "q1", ["g1", "a", "b", "f1"]),  # f1 at rank 4: no numerator credit
         _rec(OFF, "q1", ["g1", "a", "b", "h1"]),
     ]
     for r in records:
@@ -225,8 +258,146 @@ def _one_arm_case(hoff_frame: list[tuple[str, str]]) -> dict[str, Any]:
 
 def test_an_empty_arm_frame_adds_no_correction_and_keeps_the_dataset() -> None:
     out = _one_arm_case([])  # hoff_only frame empty, hon_only frame labelled
+    off_expected = 0.5 * 1.0 + 0.5 * (1.0 / (1.0 + 1.0 / math.log2(3)))
     for way in audit35.WAYS:
-        assert out[way]["bioasq"]["bias"] == pytest.approx(0.5 / math.log2(3))
+        assert out[way]["bioasq"]["bias"] == pytest.approx(1.0 - off_expected)
+
+
+def test_single_gold_question_matches_exact_option_1_values() -> None:
+    frame = {"hon_only": [("q1", "f1")], "hoff_only": []}
+    shares = {"hon_only": 0.5, "hoff_only": 0.0}
+    gold = {"g1"}
+    on_adj = _setup_adjusted(ON, "q1", ["g1", "f1", "z"], 1.0, frame, shares, gold)
+    off_adj = _setup_adjusted(OFF, "q1", ["g1", "x", "z"], 1.0, frame, shares, gold)
+    off_expected = 0.5 * 1.0 + 0.5 * (1.0 / (1.0 + 1.0 / math.log2(3)))
+    assert on_adj == pytest.approx(1.0)
+    assert off_adj == pytest.approx(off_expected)
+    assert round(off_adj, 5) == 0.80657
+    records = [
+        {**_rec(ON, "q1", ["g1", "f1", "z"]), "ndcg_at_10": 1.0},
+        {**_rec(OFF, "q1", ["g1", "x", "z"]), "ndcg_at_10": 1.0},
+    ]
+    out = audit35.bias(records, {"bioasq": frame}, {"bioasq": shares}, {"bioasq": {"q1": gold}})
+    assert out["bioasq"]["reported_row4"] == pytest.approx(0.0)
+    assert out["bioasq"]["adjusted_row4"] == pytest.approx(1.0 - off_expected)
+    assert round(out["bioasq"]["bias"], 5) == 0.19343
+
+
+def test_adjusted_ndcg_stays_within_unit_interval() -> None:
+    for r_gold in (0, 1, 2, 5, 10):
+        gold = {f"g{i}" for i in range(r_gold)}
+        gold_list = sorted(gold)
+        for m in range(4):
+            u_hits = [f"u{i}" for i in range(m)]
+            placements = [
+                u_hits + gold_list,
+                gold_list[: max(0, 3 - m)] + u_hits + gold_list[max(0, 3 - m) :],
+            ]
+            for ranked in placements:
+                ranked10 = (ranked + [f"pad{i}" for i in range(10)])[:10]
+                ndcg = _ndcg_at_10(ranked10, gold)
+                for extra_on in (0, 2):
+                    hon_frame = [("q1", f"u{i}") for i in range(m + extra_on)]
+                    for n_off in (0, 2):
+                        hoff_frame = [("q1", f"v{i}") for i in range(n_off)]
+                        frame = {"hon_only": hon_frame, "hoff_only": hoff_frame}
+                        for p_on in (0.0, 0.5, 1.0):
+                            for p_off in (0.0, 0.5, 1.0):
+                                score = _setup_adjusted(
+                                    ON,
+                                    "q1",
+                                    ranked10,
+                                    ndcg,
+                                    frame,
+                                    {"hon_only": p_on, "hoff_only": p_off},
+                                    gold,
+                                )
+                                assert 0.0 <= score <= 1.0
+
+
+@pytest.mark.parametrize("r_gold", [0, 2, 8])
+def test_exact_bernoulli_expectation_matches_brute_force(r_gold: int) -> None:
+    gold = {f"g{i}" for i in range(1, r_gold + 1)}
+    u_on = ["u1", "u2", "u3"]
+    u_off = ["v1", "v2"]
+    p_on, p_off = 0.4, 0.7
+    frame = {
+        "hon_only": [("q1", u) for u in u_on],
+        "hoff_only": [("q1", u) for u in u_off],
+    }
+    shares = {"hon_only": p_on, "hoff_only": p_off}
+    g1 = "g1" if r_gold >= 1 else "x0"
+    g2 = "g2" if r_gold >= 2 else "y0"
+    tail_gold = [f"g{i}" for i in range(3, r_gold + 1)]
+    rankings = {
+        ON: (["u1", g1, "u2", "x", g2] + tail_gold)[:10],
+        OFF: ([g1, "x", "v1", "y", "z"] + tail_gold)[:10],
+        ON2: (["u3", "x", "y", g2, g1] + tail_gold)[:10],
+        OFF2: (["v2", "v1", g2, "x", g1] + tail_gold)[:10],
+    }
+    units = [(u, p_on) for u in u_on] + [(u, p_off) for u in u_off]
+    expected = {s: 0.0 for s in rankings}
+    for mask in range(1 << len(units)):
+        prob = 1.0
+        rel = set(gold)
+        for bit, (unit, p) in enumerate(units):
+            if (mask >> bit) & 1:
+                prob *= p
+                rel.add(unit)
+            else:
+                prob *= 1.0 - p
+        for setup, ranked in rankings.items():
+            expected[setup] += prob * _ndcg_at_10(ranked, rel)
+
+    records = [
+        {**_rec(setup, "q1", ranked), "ndcg_at_10": _ndcg_at_10(ranked, gold)}
+        for setup, ranked in rankings.items()
+    ]
+    for setup, ranked in rankings.items():
+        got = _setup_adjusted(setup, "q1", ranked, _ndcg_at_10(ranked, gold), frame, shares, gold)
+        assert got == pytest.approx(expected[setup], abs=1e-12)
+    out = audit35.bias(records, {"bioasq": frame}, {"bioasq": shares}, {"bioasq": {"q1": gold}})
+    want_row4 = ((expected[ON] - expected[OFF]) + (expected[ON2] - expected[OFF2])) / 2
+    assert out["bioasq"]["adjusted_row4"] == pytest.approx(want_row4, abs=1e-12)
+
+
+def test_arm_exclusive_rank3_hit_strictly_improves_adjusted_ndcg() -> None:
+    gold = {"g1"}
+    frame = {"hon_only": [("q1", "f1")], "hoff_only": []}
+    shares = {"hon_only": 0.4, "hoff_only": 0.0}
+    with_hit = _setup_adjusted(ON, "q1", ["g1", "x", "f1"], 1.0, frame, shares, gold)
+    without_hit_same_arm = _setup_adjusted(ON2, "q1", ["g1", "x", "y"], 1.0, frame, shares, gold)
+    without_hit_other_arm = _setup_adjusted(OFF, "q1", ["g1", "x", "y"], 1.0, frame, shares, gold)
+    assert with_hit > without_hit_same_arm
+    assert with_hit > without_hit_other_arm
+    assert without_hit_same_arm == pytest.approx(without_hit_other_arm)
+
+
+def test_saturated_gold_and_zero_shares_reduce_as_expected() -> None:
+    # Zero shares preserve reported nDCG@10 identically across gold counts.
+    for r_gold in (0, 1, 3, 10):
+        gold = {f"g{i}" for i in range(r_gold)}
+        ranked = (["f1"] + sorted(gold) + [f"x{i}" for i in range(10)])[:10]
+        reported = _ndcg_at_10(ranked, gold)
+        frame = {"hon_only": [("q1", "f1")], "hoff_only": [("q1", "h1")]}
+        zero_shares = {"hon_only": 0.0, "hoff_only": 0.0}
+        assert _setup_adjusted(ON, "q1", ranked, reported, frame, zero_shares, gold) == (
+            pytest.approx(reported)
+        )
+
+    # At len(gold) >= 10, IDCG saturates at IDCG(10).
+    for r_gold in (10, 12):
+        gold = {f"g{i}" for i in range(r_gold)}
+        on_ranked = ["g0", "f1", "g1", "g2", "g3", "g4", "g5", "g6", "g7", "g8"]
+        off_ranked = ["g0", "x1", "g1", "g2", "g3", "g4", "g5", "g6", "g7", "g8"]
+        rep_on = _ndcg_at_10(on_ranked, gold)
+        rep_off = _ndcg_at_10(off_ranked, gold)
+        frame = {"hon_only": [("q1", "f1")], "hoff_only": [("q1", "h1")]}
+        shares = {"hon_only": 0.6, "hoff_only": 0.3}
+        got_on = _setup_adjusted(ON, "q1", on_ranked, rep_on, frame, shares, gold)
+        got_off = _setup_adjusted(OFF, "q1", off_ranked, rep_off, frame, shares, gold)
+        assert got_on == pytest.approx(rep_on + (0.6 / math.log2(3)) / _idcg(10))
+        assert got_off == pytest.approx(rep_off)
 
 
 def test_a_missing_share_for_a_non_empty_frame_stays_undefined() -> None:

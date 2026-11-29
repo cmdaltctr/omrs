@@ -139,15 +139,29 @@ def test_a_passed_gate_fails_the_join_of_a_run_without_its_kinds_file(tmp_path: 
 def test_the_claimkinds_stage_writes_its_file_for_a_run_with_no_claims(tmp_path: Path) -> None:
     # The join check above needs the file even when a run has no claims to classify.
     import asyncio
+    from types import SimpleNamespace
 
-    claimkinds35 = load("claimkinds35")
-    (tmp_path / "answer.jsonl").write_text(json.dumps({"qid": "q1", "answer": ""}) + "\n")
-    code = asyncio.run(
-        claimkinds35.claimkinds_stage(
-            tmp_path, {"q1": "Q?"}, None, prompt="p", version="v", env_check=lambda _: None
-        )
+    claimstage35 = load("claimstage35")
+    outputs35 = load("outputs35")
+    run_dir = tmp_path / "bioasq" / "answer" / "e4b-c512-roff-hoff" / "run1"
+    run_dir.mkdir(parents=True)
+    (run_dir / "answer.jsonl").write_text(json.dumps({"qid": "q1", "answer": ""}) + "\n")
+    (run_dir / ".done-answer.json").write_text("{}")
+    open_half_b(tmp_path)
+    ctx = SimpleNamespace(
+        layout=outputs35.Layout(tmp_path),
+        run_dir=run_dir,
+        questions=[SimpleNamespace(qid="q1", text="Q?")],
+        key={"seed": 1},
+        resume=False,
+        args=SimpleNamespace(
+            classify_concurrency=1, rate_limit_attempts=1, prefreeze=False, smoke=False
+        ),
+        classifier=lambda _m: pytest.fail("no claim to classify"),
+        classifier_version="v",
     )
-    assert code == 0 and (tmp_path / "claim-kinds.jsonl").is_file()
+    code = asyncio.run(claimstage35.claimkinds_stage(ctx))
+    assert code == 0 and (run_dir / "claim-kinds.jsonl").is_file()
 
 
 def test_a_passed_gate_accepts_empty_kinds_files_from_runs_with_no_claims(tmp_path: Path) -> None:

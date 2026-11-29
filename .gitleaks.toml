@@ -8,3 +8,14 @@ paths = [
   '''openspec/changes/archive/2026-09-13-repair-input-quality-experiment-evidence/evidence/repair/task-4-recompute/hashes-before\.json''',
   '''openspec/changes/archive/2026-09-13-repair-input-quality-experiment-evidence/evidence/repair/task-4-recompute/hashes-after\.json''',
 ]
+
+[[allowlists]]
+description = "Public Qwen3 tokenizer SHA-256 and HuggingFace commit revision pins in Exp 35 freeze stage files are content hashes, not secrets"
+condition = "AND"
+paths = [
+  '''experiments/35-full-rag-benchmark-2026-11-01/prefreeze/scripts/freeze_(check|layout|rerun)_stages\.txt''',
+]
+regexTarget = "match"
+regexes = [
+  '''tokenizer\.(sha256|revision)=[0-9a-f]{40,64}''',
+]

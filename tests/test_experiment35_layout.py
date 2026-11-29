@@ -159,3 +159,34 @@ def test_two_concurrent_ingests_of_different_indexes_write_separate_stores(
         assert (layout.index_dir("bioasq", index) / ".done-ingest.json").exists()
     assert writers[indexes[0]] != writers[indexes[1]]
     assert writers[indexes[0]] | writers[indexes[1]] == {str(p.pid) for p in pods}
+
+
+def test_fixture_loader_returns_canonical_package_modules() -> None:
+    import analysis.audit35
+    import harness.arms
+    import harness.ragas_stage
+    import labelling.refusals35
+    import prefreeze.checks.rerank_check35
+    import prefreeze.watch.mac_watch35
+
+    assert load("arms") is harness.arms
+    assert load("audit35") is analysis.audit35
+    assert load("refusals35") is labelling.refusals35
+    assert load("ragas_stage") is harness.ragas_stage
+    assert load("rerank_check35") is prefreeze.checks.rerank_check35
+    assert load("mac_watch35") is prefreeze.watch.mac_watch35
+
+
+def test_experiment_root_and_prefreeze_follow_option_c_layout() -> None:
+    from tests._exp35_fixtures import FOLDER
+
+    root_py = sorted(p.name for p in FOLDER.glob("*.py"))
+    assert root_py == ["run_arms.py"]
+    for sub in ("scripts", "watch", "checks"):
+        folder = FOLDER / "prefreeze" / sub
+        names = [p.name for p in folder.iterdir() if p.is_file()]
+        assert not any(n.startswith("test_") and n.endswith(".py") for n in names), (sub, names)
+        assert not any(n.endswith("testkit.py") or n == "_timeout_shim.py" for n in names), (
+            sub,
+            names,
+        )
