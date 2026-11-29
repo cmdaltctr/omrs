@@ -216,9 +216,11 @@ def test_the_harness_constants_and_the_stage_file_use_the_registered_plan_seeds(
     assert load("split35").SEED == seeds["halves"]
     assert load("correct35").SEED == seeds["correctness_sample"]
     assert load("faithpool35").SEED_FAITH == seeds["faithfulness_sample"]
-    script = (FOLDER / "prefreeze" / "bm25_calibration35.py").read_text(encoding="utf-8")
+    script = (FOLDER / "prefreeze" / "checks" / "bm25_calibration35.py").read_text(encoding="utf-8")
     assert re.findall(r"^SEED = (\d+)$", script, re.MULTILINE) == [str(seeds["bm25_calibration"])]
-    stages = (FOLDER / "prefreeze" / "test_session_stages.txt").read_text(encoding="utf-8")
+    stages = (FOLDER / "prefreeze" / "scripts" / "test_session_stages.txt").read_text(
+        encoding="utf-8"
+    )
     sample = re.findall(r"refusals35\.py sample --seed (\d+)", stages)
     assert sample == [str(seeds["classifier_gate_sample"])]
 
@@ -327,7 +329,7 @@ def _sha(text: str) -> str:
 
 
 async def _adapter_template() -> str:
-    """Return the text ``prefreeze/ragas_stage.py`` puts around a stock Ragas prompt.
+    """Return the text ``harness/ragas_stage.py`` puts around a stock Ragas prompt.
 
     ``structured`` adds a JSON schema request to the prompt and, after a reply that
     does not parse, sends that ask again with a retry line. A fake seam answers the

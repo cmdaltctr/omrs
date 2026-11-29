@@ -48,7 +48,7 @@ def _write_jsonl(path: Path, rows: list[dict[str, Any]]) -> Path:
 
 def test_the_cli_runs_as_a_script_and_lists_the_five_commands() -> None:
     found = subprocess.run(
-        [sys.executable, str(FOLDER / "rerank_check35.py"), "--help"],
+        [sys.executable, str(FOLDER / "prefreeze" / "checks" / "rerank_check35.py"), "--help"],
         capture_output=True,
         text=True,
         check=False,
@@ -68,7 +68,7 @@ def test_importing_the_check_does_not_import_torch() -> None:
         "            raise ImportError(name + ' imported at module import')\n"
         "sys.meta_path.insert(0, Block())\n"
         f"sys.path[:0] = [{str(FOLDER.parents[1])!r}, {str(FOLDER)!r}]\n"
-        "import rerank_check35, rerank_scorers35\n"
+        "from prefreeze.checks import rerank_check35, rerank_scorers35\n"
         "print('imported' if 'torch' not in sys.modules else 'torch loaded')\n"
     )
     found = subprocess.run(

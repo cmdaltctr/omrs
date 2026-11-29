@@ -354,7 +354,7 @@ def test_passages_that_are_source_code_render_as_code_blocks() -> None:
 
 def test_each_choice_has_its_own_selected_colour() -> None:
     # Owner request 2026-11-23: factual green, refusal red, mixed blue, can't tell orange.
-    import labelpage_assets35
+    labelpage_assets35 = load("labelpage_assets35")
 
     css = labelpage_assets35.CSS
     for value, colour in (
@@ -369,7 +369,7 @@ def test_each_choice_has_its_own_selected_colour() -> None:
 
 def test_a_labelled_card_turns_green_with_a_status_pill() -> None:
     # Owner request 2026-11-23: labelled accordion header green, status as a pill.
-    import labelpage_assets35
+    labelpage_assets35 = load("labelpage_assets35")
 
     css = labelpage_assets35.CSS
     pill = css.split("details.page[data-done] .pstat{", 1)[1].split("}", 1)[0]
@@ -381,7 +381,7 @@ def test_a_labelled_card_turns_green_with_a_status_pill() -> None:
 
 def test_the_judge_column_stays_in_view_while_the_context_scrolls() -> None:
     # Owner request 2026-11-23: keep the sentence and chips visible while reading passages.
-    import labelpage_assets35
+    labelpage_assets35 = load("labelpage_assets35")
 
     css = labelpage_assets35.CSS
     judge = css.split(".judge{", 1)[1].split("}", 1)[0]
@@ -391,8 +391,8 @@ def test_the_judge_column_stays_in_view_while_the_context_scrolls() -> None:
 
 def test_answer_and_passage_boxes_can_be_enlarged() -> None:
     # Owner request 2026-11-23: drag to resize, or one click to show a passage in full.
-    import labelpage35
-    import labelpage_assets35
+    labelpage35 = load("labelpage35")
+    labelpage_assets35 = load("labelpage_assets35")
 
     css = labelpage_assets35.CSS
     assert ".outwrap .md,.outwrap .raw{resize:vertical" in css
@@ -403,8 +403,8 @@ def test_answer_and_passage_boxes_can_be_enlarged() -> None:
 
 def test_a_card_with_a_note_shows_a_noted_pill() -> None:
     # Owner request 2026-11-23: the card header shows "Noted" once the note field holds text.
-    import labelpage35
-    import labelpage_assets35
+    labelpage35 = load("labelpage35")
+    labelpage_assets35 = load("labelpage_assets35")
 
     script = labelpage_assets35.SCRIPT
     assert "querySelector('.pnote').textContent = notes[idOf(i)]" in script

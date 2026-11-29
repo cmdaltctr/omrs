@@ -1,15 +1,13 @@
 """Experiment 35 ``plan.json`` Clef-Flash server arguments (task 16.34, protocol 4.4).
 
 The main-run preset must equal the preset of the LLM-AggreFact checker runs
-(``prefreeze/run_aggrefact.py``), key by key, and the G3 server-argument check (task 5.8)
-must read every key.
+(``prefreeze/checks/run_aggrefact.py``), key by key, and the G3 server-argument check
+(task 5.8) must read every key.
 """
 
 from __future__ import annotations
 
-import importlib.util
 import json
-import sys
 from types import SimpleNamespace
 
 import pytest
@@ -22,17 +20,7 @@ JUDGE_ROLE = "judge-clef-flash"
 
 
 def _aggrefact_preset() -> dict:
-    prefreeze = str(FOLDER / "prefreeze")
-    sys.path.insert(0, prefreeze)
-    try:
-        path = FOLDER / "prefreeze" / "run_aggrefact.py"
-        spec = importlib.util.spec_from_file_location("run_aggrefact_under_test", path)
-        assert spec is not None and spec.loader is not None
-        module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
-        return dict(module.SERVER_ARGS)
-    finally:
-        sys.path.remove(prefreeze)
+    return dict(load("run_aggrefact").SERVER_ARGS)
 
 
 def _plan_preset() -> dict:

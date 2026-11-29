@@ -99,7 +99,14 @@ A folder gains `edits.jsonl` after the first save from the web app. Git tracks i
 - Converted folders (with a `migration` note) can have no run records. Do not add them after the fact.
 - Write only inside the experiment folder. Never touch production data or `.env`.
 - Never edit `output/` by hand. Regenerate it with the scripts.
-- Use `_lib/stats.py` for statistics. Do not write new statistics code.
+- Use `_lib/stats.py`, `_lib/stats_d6.py` and `_lib/stats_cluster.py` for statistics. Do not write new statistics code.
+
+## Code layout in multi-file experiments
+
+- Keep small experiments (5 Python files or fewer) flat in the experiment folder.
+- Once an experiment exceeds 5 Python files, organise its Python modules into nested domain subpackages under the experiment folder (for example `harness/`, `analysis/`, `labelling/` and `prefreeze/{scripts,watch,checks,tests}/`) instead of placing files flat at the root. Keep only the main entrypoint, records, docs and data fixtures at the root.
+- Import peer modules by canonical subpackage path (for example `from harness import arms`) and isolate pre-freeze tests and testkits under `prefreeze/tests/`.
+- `experiments/` is exempt from `tests/test_file_size_ceiling.py` (which enforces the 500-line ceiling on `src/omrs/` only). Keep nested experiment modules under 500 lines anyway for readability; split into domain subpackages rather than merging unrelated helpers.
 
 ## Report
 

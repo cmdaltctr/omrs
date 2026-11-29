@@ -128,7 +128,7 @@ def test_drop_steps_two_and_three_remove_their_work_and_then_the_run_stops(
 
 
 def test_the_budget_tool_does_not_use_the_prefreeze_cost_code() -> None:
-    source = (FOLDER / "budget35.py").read_text(encoding="utf-8")
+    source = (FOLDER / "harness" / "budget35.py").read_text(encoding="utf-8")
     assert "measure_lib" not in source
 
 
