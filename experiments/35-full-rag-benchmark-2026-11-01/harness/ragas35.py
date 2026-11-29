@@ -1,7 +1,7 @@
 """Ragas stage of the Experiment 35 main run (tasks 7.1 to 7.4, 14.5, 15.9; design D6, D33).
 
 ``ragas_stage(ctx, plan)`` scores every answer of one run folder with five
-Ragas 0.4.3 metrics through the custom adapter of ``prefreeze/ragas_stage.py``
+Ragas 0.4.3 metrics through the custom adapter of ``harness/ragas_stage.py``
 (ruling R-5): faithfulness, answer relevancy, context precision, context recall
 and answer correctness. It reads ``run<n>/answer.jsonl`` and writes, in the same
 folder:

@@ -140,7 +140,7 @@ def managed_router(entry: Mapping[str, Any], work: Path) -> Iterator[tuple[str, 
     from experiments._lib import router_env
 
     if str(EXP48_DIR) not in sys.path:
-        sys.path.insert(0, str(EXP48_DIR))
+        sys.path.append(str(EXP48_DIR))
     import router_config
 
     plan = {"runtime": {"models": [dict(entry)]}}

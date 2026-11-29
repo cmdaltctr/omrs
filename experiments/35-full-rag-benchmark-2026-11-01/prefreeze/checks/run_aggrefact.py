@@ -44,9 +44,12 @@ DEFAULT_PARQUET = (
     Path.home() / "Development/DATA/omrs/benchmarks/llm-aggrefact/data/test-00000-of-00001.parquet"
 )
 
-for _folder in (PROJECT_ROOT, EXP_DIR, EXP48, PROJECT_ROOT / "experiments"):
+for _folder in (PROJECT_ROOT, EXP_DIR):
     if str(_folder) not in sys.path:
         sys.path.insert(0, str(_folder))
+for _folder in (EXP48, PROJECT_ROOT / "experiments"):
+    if str(_folder) not in sys.path:
+        sys.path.append(str(_folder))
 
 import router_config as rc  # noqa: E402
 

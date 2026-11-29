@@ -40,7 +40,7 @@ from prefreeze.checks import measure_lib as lib  # noqa: E402
 def _import_exp48(out: Path) -> tuple[Any, Any]:
     """Import Experiment 48's runner and router module; point the scratch folders at *out*."""
     if str(EXP48_DIR) not in sys.path:
-        sys.path.insert(0, str(EXP48_DIR))
+        sys.path.append(str(EXP48_DIR))
     # Importing run_part_a sets Experiment 48's environment: LanceDB store, the
     # Qwen3-Embedding-4B tokenizer and revision, metadata extraction and claim check off.
     import router_config

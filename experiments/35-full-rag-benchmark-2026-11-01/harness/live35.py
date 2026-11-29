@@ -91,7 +91,7 @@ class LiveDeps:
     def start_router(self, files: Sequence[str], plan: Any) -> Any:
         """Join OMRS's managed router and load *files* (Experiment 48's helper)."""
         if str(EXP48_DIR) not in sys.path:
-            sys.path.insert(0, str(EXP48_DIR))
+            sys.path.append(str(EXP48_DIR))
         import router_config
 
         return router_config.start_router(list(files), plan)
