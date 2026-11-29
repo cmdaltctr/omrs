@@ -273,6 +273,14 @@ def test_single_gold_question_matches_exact_option_1_values() -> None:
     assert on_adj == pytest.approx(1.0)
     assert off_adj == pytest.approx(off_expected)
     assert round(off_adj, 5) == 0.80657
+    # A non-arm setup (-t20k) never receives arm-exclusive credit even if an unjudged unit appears.
+    by_q = {"hon_only": {"q1": {"f1"}}, "hoff_only": {"q1": {"h1"}}}
+    both = {"hon_only": 0.5, "hoff_only": 0.5}
+    t20k_row = {**_rec(f"{ON}-t20k", "q1", ["g1", "h1", "z"]), "ndcg_at_10": 1.0}
+    plain_row = {**_rec(OFF, "q1", ["g1", "x", "z"]), "ndcg_at_10": 1.0}
+    assert audit35._adjusted(t20k_row, by_q, both, gold) == pytest.approx(
+        audit35._adjusted(plain_row, by_q, both, gold)
+    )
     records = [
         {**_rec(ON, "q1", ["g1", "f1", "z"]), "ndcg_at_10": 1.0},
         {**_rec(OFF, "q1", ["g1", "x", "z"]), "ndcg_at_10": 1.0},

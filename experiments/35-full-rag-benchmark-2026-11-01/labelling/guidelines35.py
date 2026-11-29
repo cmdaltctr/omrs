@@ -13,8 +13,9 @@ Part 2 correctness has no page of its own yet. Its guideline uses the
 correctness choices, rules and examples, because pre-registration section 18
 applies the section 11.2 correctness gate rule to C2.
 
-Run ``uv run --no-sync python experiments/35-full-rag-benchmark-2026-11-01/guidelines35.py``
-to write the files into ``guidelines/``.
+Run ``uv run --no-sync python`` on
+``experiments/35-full-rag-benchmark-2026-11-01/labelling/guidelines35.py`` to write the files
+into ``guidelines/``.
 """
 
 from __future__ import annotations
@@ -159,7 +160,9 @@ _WHERE: dict[str, str] = {
     "focus": "on the right, beside the choices",
 }
 
-_COMMAND = "uv run --no-sync python experiments/35-full-rag-benchmark-2026-11-01/guidelines35.py"
+_COMMAND = (
+    "uv run --no-sync python experiments/35-full-rag-benchmark-2026-11-01/labelling/guidelines35.py"
+)
 
 
 def _seen(page_set: str) -> list[str]:

@@ -165,7 +165,7 @@ def start_router(url: str, out: Path, hold: bool) -> Iterator[tuple[str, Any]]:
     router_env.check_resolved(router_env.load_settings(), values)
     exp48 = str(EXP_DIR.parent / "48-pipeline-sweep-llamacpp-2026-11-01")
     if exp48 not in sys.path:
-        sys.path.insert(0, exp48)
+        sys.path.append(exp48)
     import router_config
 
     one = {"runtime": {"models": [dict(entry)]}}

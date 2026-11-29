@@ -275,6 +275,8 @@ def _adjusted(
     if r_gold:
         d0 = float(row["ndcg_at_10"]) * _IDCG[min(r_gold, 10)]
         base = d0 * _expected_inv_idcg(r_gold, ((n_on, p_on), (n_off, p_off)))
+    if arm not in ("hon_only", "hoff_only"):
+        return base
     arm_units, p_arm = (u_on, p_on) if arm == "hon_only" else (u_off, p_off)
     seen: set[str] = set()
     gain = 0.0
