@@ -1,6 +1,6 @@
 # Tasks: Experiment 35 Reproducible Local RAG Benchmark
 
-> FROZEN 2026-11-30 (freeze commit `12a629f039372ccc3c27200d63ccb11eb00a3b4e`, Gate G7; owner approved budget estimate $1,122 and ceiling $1,716). OSF deposit pending (task 4B.6) before the first measured run. Tasks 4A.4a, 4A.6 to 4A.8, 4B.4, 4B.5, 4B.5a, 4B.7 and 4C.2 run during or after the measured run and stay beside their amendment.
+> FROZEN 2026-11-30 (re-freeze commit `3353d9a9c1853c7c8d6f82feb3f892f320dcb99c`, amendment A19 wording revision; original freeze commit `12a629f039372ccc3c27200d63ccb11eb00a3b4e`, Gate G7; owner approved budget estimate $1,122 and ceiling $1,716). OSF deposit pending (task 4B.6) before the first measured run. Tasks 4A.4a, 4A.6 to 4A.8, 4B.4, 4B.5, 4B.5a, 4B.7 and 4C.2 run during or after the measured run and stay beside their amendment.
 
 ## 1. Prepare the protocol inputs
 
