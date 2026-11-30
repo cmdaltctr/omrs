@@ -1,17 +1,17 @@
 # First publication: a reproducible local RAG benchmark of OMRS
 
-Draft 7, 14 November 2026 (Experiment 35 amendment A4 after the publication-grade methods review, findings F1 to F30, plus the fixes from the post-fix consistency review, findings C1 to C24 in protocol.md section 0.13: the new pre-registration governs every Experiment 35 design fact; Part 2 gets its estimand, shared reranker, missing-outcome and label rules, and a list of what its protocol must hold; limitations and references fixed). Draft 6, 13 November 2026 (proposal becomes the master plan; Part 1 aligned with Experiment 35 amendments A1–A3; RAGFlow as the single controlled competitor on held-out half B; haiku.rag dropped). Draft 5, 12 November 2026, added a controlled comparison and parked PipesHub for v4. Draft 4, 9 November 2026, added the EnterpriseRAG-Bench protocol. Plan only. No measured run has started.
+Draft 7, 14 November 2026 (Experiment 35 amendment A4 after the publication-grade methods review, findings F1 to F30, plus the fixes from the post-fix consistency review, findings C1 to C24 in protocol.md section 0.13: the new pre-registration governs every Experiment 35 design fact; Part 2 gets its estimand, shared reranker, missing-outcome and label rules, and a list of what its protocol must hold; limitations and references fixed). Draft 6, 13 November 2026 (proposal becomes the master plan; Part 1 aligned with Experiment 35 amendments A1–A3; RAGFlow as the single controlled competitor on held-out half B; haiku.rag dropped). Draft 5, 12 November 2026, added a controlled comparison and parked PipesHub for v4. Draft 4, 9 November 2026, added the EnterpriseRAG-Bench protocol. This is a plan only, and no measured run has started.
 
-This is the first paper of the fellowship programme. The manṭiq work in `v4` (authority-aware retrieval and reasoning gates) comes after it. This paper does not wait for that work.
+This is the first paper of the fellowship programme. The manṭiq work in `v4` (authority-aware retrieval and reasoning gates) comes after it, and this paper does not wait for that work.
 
 ## Master plan and source of truth
 
-This proposal is the master plan for the first OMRS publication. It holds the scope, the order of work, what the paper claims and why, Part 2 and E1. Each experiment's governing file holds how its part runs: counts, seeds, models, statistical methods, gates and costs.
+This proposal is the master plan for the first OMRS publication. It holds the scope, the order of work, what the paper claims and why, Part 2 and E1, whereas each experiment's governing file holds how its part runs: counts, seeds, models, statistical methods, gates and costs.
 
-- Part 1 is Experiment 35. Its governing file is the pre-registration `experiments/35-full-rag-benchmark-2026-11-01/preregistration.md` (amendment A4, 14 November 2026). It holds the live design only. `protocol.md` sections 0.1 to 0.13 (amendments A1 to A4) and sections 1 to 7 are history.
-- Part 2 (controlled comparison with RAGFlow) gets its own protocol and its own freeze (owner decision, 2026-11-25): Experiment 35 freezes alone, and Part 2 is frozen later, before any Experiment 35 half-B score exists. E1 (EnterpriseRAG-Bench context run) gets one before its run. Pre-registration section 18 lists what Experiment 35 fixes for them.
+- Part 1 is Experiment 35. Its governing file is the pre-registration `experiments/35-full-rag-benchmark-2026-11-01/preregistration.md` (amendment A4, 14 November 2026), which holds the live design only, whereas `protocol.md` sections 0.1 to 0.13 (amendments A1 to A4) and sections 1 to 7 are history.
+- Part 2 (controlled comparison with RAGFlow) gets its own protocol and its own freeze (owner decision, 2026-11-25): Experiment 35 freezes alone, and Part 2 is frozen later, before any Experiment 35 half-B score exists. E1 (EnterpriseRAG-Bench context run) gets one before its run, and pre-registration section 18 lists what Experiment 35 fixes for them.
 
-Rule: for every Experiment 35 design fact, the pre-registration governs. Where this proposal and the pre-registration disagree on such a fact, the pre-registration wins and this proposal is corrected. For Part 2 and E1, pre-registration section 18 wins over this proposal on the points it fixes: the OMRS setup and its hash, the halves, the shared parts, the measurement settings, the C1 and C2 measures and tests, and the Part 2 missing-outcome rules. This proposal governs every other Part 2 and E1 fact until the Part 2 protocol is frozen. After that, the Part 2 protocol governs them. This proposal also governs scope and order of work. This file states Experiment 35 facts in short form and points to the pre-registration section. It does not copy long tables.
+Rule: for every Experiment 35 design fact, the pre-registration governs. Where this proposal and the pre-registration disagree on such a fact, the pre-registration wins and this proposal is corrected. For Part 2 and E1, pre-registration section 18 wins over this proposal on the points it fixes: the OMRS setup and its hash, the halves, the shared parts, the measurement settings, the C1 and C2 measures and tests, and the Part 2 missing-outcome rules. This proposal governs every other Part 2 and E1 fact until the Part 2 protocol is frozen, and after that the Part 2 protocol governs them. This proposal also governs scope and order of work. This file states Experiment 35 facts in short form and points to the pre-registration section, and it does not copy long tables.
 
 OSF deposit at the Experiment 35 freeze: the pre-registration as the main file, with this proposal, the protocol history (`protocol.md`) and `plan.json`. The Part 2 protocol has its own, later deposit (owner decision, 2026-11-25).
 
@@ -30,14 +30,14 @@ Related records:
 
 OMRS is a local-first, modular RAG framework. The paper reports one Confirmatory benchmark of the full pipeline on three public datasets from three domains: finance (FinanceBench), software (FreshStack, LangChain slice) and biomedicine (BioASQ). A fourth dataset, Legal RAG Bench, is exploratory.
 
-Part 1 (Experiment 35) crosses four pipeline choices in a full factorial: embedder size, chunk size, reranker and hybrid search. It then measures how chunk size changes answer faithfulness and correctness. Part 2 runs RAGFlow, a widely used open-source RAG application, against one OMRS setup on held-out questions, with the shared models fixed. E1 runs OMRS on EnterpriseRAG-Bench as descriptive context beside its public leaderboard.
+Part 1 (Experiment 35) crosses four pipeline choices in a full factorial: embedder size, chunk size, reranker and hybrid search, and it then measures how chunk size changes answer faithfulness and correctness. Part 2 runs RAGFlow, a widely used open-source RAG application, against one OMRS setup on held-out questions, with the shared models fixed. E1 runs OMRS on EnterpriseRAG-Bench as descriptive context beside its public leaderboard.
 
 What runs where:
 
 - Local: ingestion, chunking, embedding, indexing, reranking and search. Every model runs through a pinned llama.cpp GGUF build, so another group can rebuild each index and repeat each search on its own machine. The second claim checker, Clef-Flash, also runs locally.
 - Hosted: answer generation, the main claim checker and the Ragas judge. Each is pinned by model ID, and every call records the returned model ID and provider.
 
-One hosted answer model is used throughout. This is a stated limitation.
+One hosted answer model is used throughout, which is a stated limitation.
 
 The paper answers three research questions:
 
@@ -45,20 +45,20 @@ The paper answers three research questions:
 - **RQ2 (component effects):** how do embedder size, chunk size, reranker size and hybrid search change retrieval quality? How does chunk size change answer faithfulness and correctness?
 - **RQ3 (external comparison):** with the shared models fixed, how does the OMRS setup selected on half A compare on half B with RAGFlow (Part 2)? The step 7.2a decision fixes the RAGFlow side: RAGFlow selected on half A if the matched search runs, else RAGFlow at its defaults. Where does OMRS sit beside published systems on EnterpriseRAG-Bench (E1, descriptive)?
 
-The claims stay testable. OMRS reaches stated scores under stated conditions. Named pipeline choices change those scores by measured amounts. Selected OMRS and RAGFlow (default, or selected on half A if the matched search runs) differ by measured amounts only where the paired tests support it. Every claim holds only within scope S (pre-registration section 2): Qwen3-Embedding and Qwen3-Reranker at Q8_0 on one pinned llama.cpp build, English text, no query instruction, the reranker's default instruction, one hosted answer model, and the datasets as built.
+The claims stay testable. OMRS reaches stated scores under stated conditions, and named pipeline choices change those scores by measured amounts. Selected OMRS and RAGFlow (default, or selected on half A if the matched search runs) differ by measured amounts only where the paired tests support it. Every claim holds only within scope S (pre-registration section 2): Qwen3-Embedding and Qwen3-Reranker at Q8_0 on one pinned llama.cpp build, English text, no query instruction, the reranker's default instruction, one hosted answer model, and the datasets as built.
 
 ## Why now
 
-- Past experiments (1 to 42) were optimisation runs. Many used Ollama, small question sets (for example 17 queries) or remain unfinished. They cannot be cited as they are.
+- Past experiments (1 to 42) were optimisation runs, and many used Ollama, small question sets (for example 17 queries) or remain unfinished. They cannot be cited as they are.
 - ADR-103 gives a reproducible runtime, and the checker enforces the `publication` purpose.
-- A systems paper with honest, pinned results fits the fellowship period. It also gives the manṭiq papers a tested base.
+- A systems paper with honest, pinned results fits the fellowship period, and it also gives the manṭiq papers a tested base.
 
 ## Order and gates
 
-1. Freeze Part 1. The operator approves the pre-registration, `plan.json` and the run budget (master flow gate G7). The pre-freeze tasks P1 to P15, P17 and P18 (pre-registration section 23) close first. P16 (Part 2 and E1 inputs) closes before the Part 2 freeze (owner decision, 2026-11-25). The owner decided O1 to O7 on 2026-11-14. One owner decision is open: amendment A14 (the classifier gate 3 fallback, pre-registration section 11.1) is an agent recommendation of 2026-11-26, and the owner confirms or replaces it before this freeze. The Part 2 protocol is not needed at this point: Part 2 has its own freeze later (owner decision, 2026-11-25).
+1. Freeze Part 1: the operator approves the pre-registration, `plan.json` and the run budget (master flow gate G7). The pre-freeze tasks P1 to P15, P17 and P18 (pre-registration section 23) close first, whereas P16 (Part 2 and E1 inputs) closes before the Part 2 freeze (owner decision, 2026-11-25). The owner decided O1 to O7 on 2026-11-14. One owner decision is open: amendment A14 (the classifier gate 3 fallback, pre-registration section 11.1) is an agent recommendation of 2026-11-26, and the owner confirms or replaces it before this freeze. The Part 2 protocol is not needed at this point: Part 2 has its own freeze later (owner decision, 2026-11-25).
 2. Deposit on OSF: the pre-registration as main file, this proposal, the protocol history and `plan.json`. The Part 2 protocol (C1, C2) is not in this deposit (owner decision, 2026-11-25). Record the link and the commit hash.
 3. Build and seal the 9 indexes per dataset. The rebuild gate G2 passes before any search writes output. Then run the 72 search setups on all questions (pre-registration section 14.2).
-4. Score half A only. Apply the A3 rule. Write `selection.json`.
+4. Score half A only, apply the A3 rule and write `selection.json`.
 5. Time-stamp the A3 configuration hash by a file upload to the registered OSF project (O1, decided by the owner on 2026-11-14).
 6. Only then score half B and start the answer stage. "Sealed" means the indexes only: half-B ranked lists exist on disk before step 5, but no half-B score is computed before it.
 7. Run Part 2 on half B, once per system.
@@ -70,11 +70,11 @@ The master flow `openspec/changes/rag-benchmark-readiness-flow` holds group 7 fo
 
 ## Step 1: pipeline sweep (done)
 
-Done and archived on 8 November 2026 (Experiment 48, `openspec/changes/archive/2026-11-08-pipeline-sweep-llamacpp/`). It checked that every pipeline stage runs on the llama.cpp router and timed the embedders. Its findings fed the Experiment 35 plan.
+Done and archived on 8 November 2026 (Experiment 48, `openspec/changes/archive/2026-11-08-pipeline-sweep-llamacpp/`). It checked that every pipeline stage runs on the llama.cpp router and timed the embedders, and its findings fed the Experiment 35 plan.
 
 ## Step 2: Part 1, Experiment 35 (Confirmatory)
 
-The pre-registration is the authority for every design fact and number in this part. This section is a short guide to it.
+The pre-registration is the authority for every design fact and number in this part, and this section is a short guide to it.
 
 | Dataset | Domain | Questions | Gold unit | Licence | Status |
 |---|---|---|---|---|---|
@@ -86,7 +86,7 @@ The pre-registration is the authority for every design fact and number in this p
 BioASQ passed every data check, so the NFCorpus fallback is retired. RepoProbe moves to a later paper because it has no retrieval labels. No open medical dataset has real PDFs with page-level gold evidence, so FinanceBench is the only PDF dataset. EnterpriseRAG-Bench is not part of Experiment 35 (see E1).
 
 - FreshStack: all 9 indexes are built on the full public LangChain corpus at a pinned revision. The 10,000-document subset of Experiments 9a and 22 (every gold document plus random distractors) is retired. No FreshStack result is compared with the public leaderboard unless the same corpus and metric are used. alpha-nDCG@10 is a secondary metric if the nugget labels allow it (pre-registration sections 4 and 6).
-- Halves: seed 20261115. FinanceBench is split by document, so no document sits in both halves. The other datasets are split by question (pre-registration section 4).
+- Halves: seed 20261115. FinanceBench is split by document, so no document sits in both halves, whereas the other datasets are split by question (pre-registration section 4).
 - Existing data: earlier looks at these datasets (Experiments 9a, 10 and 22, smoke runs) are declared in pre-registration section 5.
 
 ### Search stage: full factorial, no baseline
@@ -98,7 +98,7 @@ BioASQ passed every data check, so the NFCorpus fallback is retired. RepoProbe m
 | Reranker | Off, Qwen3-Reranker 0.6B, 4B, 8B |
 | Hybrid search | Off, or BM25 plus dense |
 
-Every combination runs on every dataset. No setup is the baseline: each hypothesis is a planned contrast across the grid. Chunk size replaces the old token-aware chunking arm. The ONNX MiniLM reranker is gone; every reranker runs on llama.cpp.
+Every combination runs on every dataset. No setup is the baseline: each hypothesis is a planned contrast across the grid. Chunk size replaces the old token-aware chunking arm, and the ONNX MiniLM reranker is gone: every reranker runs on llama.cpp.
 
 The primary metric is nDCG@10 at unit level, with the trec_eval formulas written in pre-registration section 6. Each setup saves its top 100 stored chunks, taken before OMRS context assembly merges neighbours (pre-registration section 3). The chunks collapse to documents, pages or passages in rank order, and the list is cut at 10 units. Without this, bigger chunks would score higher only because each one covers more units. On FinanceBench each stored chunk has one page, and a chunk covers its page; this also holds for the H6 FinanceBench endpoint `evidence_recall_20k`.
 
@@ -106,14 +106,14 @@ The primary metric is nDCG@10 at unit level, with the trec_eval formulas written
 
 The answer stage uses the embedder and reranker size chosen on half A (pre-registration section 14.1). It has 15 setups, each run 3 times on all 1,160 questions: 12 crossed setups (chunk size x reranker on or off x hybrid on or off, 10 chunks of evidence each) and 3 token-matched setups (`c512-t20k`, `c1024-t20k`, `c2048-t20k`, reranker and hybrid on, evidence cut at 20,480 Qwen3 tokens). Two closed-book runs (own-knowledge prompt, and the RAG prompt with an empty evidence block) and an oracle run (gold evidence given directly) frame the results (pre-registration section 13).
 
-- Faithfulness of cited factual claims: claim checks. GLM-5.3 is the main checker; Clef-Flash (local) is the second. The share of answer segments with no valid citation is a co-outcome, and a sensitivity analysis counts uncited factual segments as unsupported (pre-registration section 6; O7, decided by the owner on 2026-11-14: the primary measure stays cited factual claims, because OMRS answers are built to cite their evidence).
+- Faithfulness of cited factual claims: claim checks. GLM-5.3 is the main checker, and Clef-Flash (local) is the second. The share of answer segments with no valid citation is a co-outcome, and a sensitivity analysis counts uncited factual segments as unsupported (pre-registration section 6; O7, decided by the owner on 2026-11-14: the primary measure stays cited factual claims, because OMRS answers are built to cite their evidence).
 - Correctness: Ragas `AnswerCorrectness` with `openai/gpt-oss-120b` as judge, plus a number match on FinanceBench. There is no cross-check judge: `openai/gpt-6.1-terra` is removed, because no cost estimate includes it.
 - Human check: two labellers score samples blind (L1 750 labels, L2 750; 700 each if drop step 1 removes Legal answers). By default L2 labels every item L1 labels and every Part 2 label (O4, revised on 2026-11-14), because faithfulness is analysed per chunk size and each correctness gate has only 50 answers. Only if L2 cannot commit the time, a staged fallback has L2 label a seeded 30% of the faithfulness and claim-kind sets first (L2 365, or 315 after drop step 1), then the rest of a set when kappa on its subset is below 0.70 overall or, for faithfulness, within any chunk-size level, or is undefined. The plan is chosen and dated before the freeze, from L2's availability alone. Chosen on 2026-11-27 (A18): faithfulness and correctness full, claim kinds staged (L2 680, or 630 after drop step 1). A fixed blind relevance audit of 300 unjudged top-3 units, labelled by L1 and L2, checks the hybrid effect (H3); the same design covers OMRS against RAGFlow in Part 2. Each checker must pass a faithfulness gate, and the correctness judge must pass a gate on each core dataset: kappa point estimate at least 0.60 and lower 95% bound at least 0.40. A row whose measure fails its gate stays in its Holm family as "not testable". Every gate interval is a percentile bootstrap (10,000 resamples by question). A differential-error rule makes H8a and H8b faithfulness exploratory if GLM-5.3 specificity differs between 512 and 2,048 chunks in either direction. If Clef-Flash fails its gate, its results are reported as not validated and change no confirmatory row (pre-registration section 11).
-- Other Ragas metrics are secondary. Ragas is not the main faithfulness measure.
+- Other Ragas metrics are secondary, and Ragas is not the main faithfulness measure.
 
 ### Hypotheses H1 to H8b
 
-Full wording, contrast rows and "holds" rules: pre-registration sections 7 and 8. Each null is a zero effect. Each hypothesis holds only within scope S.
+Full wording, contrast rows and "holds" rules: pre-registration sections 7 and 8. Each null is a zero effect, and each hypothesis holds only within scope S.
 
 - **H1:** a bigger embedder ranks gold units higher.
 - **H2:** the reranker raises nDCG@10.
@@ -129,34 +129,34 @@ Full wording, contrast rows and "holds" rules: pre-registration sections 7 and 8
 
 Detail for each item is in the pre-registration section named.
 
-- Search runs once per setup on a sealed index, and each index is built once. A rebuild check and a repeat check confirm determinism (section 15). Answer setups repeat to measure drift in the hosted API.
-- Analysis: no mixed model. One clustered method gives every estimate, interval and p-value: GEE with bias-reduced covariance on question clusters for FreshStack, BioASQ and Legal, and a document-level sign-flip permutation test on FinanceBench (section 9).
-- Holm families are fixed now: 19 contrasts on FinanceBench, 19 on FreshStack, 8 on BioASQ (46 in all; BioASQ rows 9 to 19 are sanity checks); Legal is exploratory. No gate changes a family size (section 8). H1 to H5 hold on at least 2 of 3 core datasets. H6, H7, H8a and H8b hold only on FinanceBench and FreshStack. A two-sided hypothesis holds only when the same row counts with the same sign on every dataset its rule needs (section 7).
+- Search runs once per setup on a sealed index, and each index is built once. A rebuild check and a repeat check confirm determinism (section 15), whereas answer setups repeat to measure drift in the hosted API.
+- Analysis: no mixed model is used, and one clustered method gives every estimate, interval and p-value: GEE with bias-reduced covariance on question clusters for FreshStack, BioASQ and Legal, and a document-level sign-flip permutation test on FinanceBench (section 9).
+- Holm families are fixed now: 19 contrasts on FinanceBench, 19 on FreshStack, 8 on BioASQ (46 in all; BioASQ rows 9 to 19 are sanity checks); Legal is exploratory, and no gate changes a family size (section 8). H1 to H5 hold on at least 2 of 3 core datasets, whereas H6, H7, H8a and H8b hold only on FinanceBench and FreshStack. A two-sided hypothesis holds only when the same row counts with the same sign on every dataset its rule needs (section 7).
 - Missing outcomes: every question stays in its denominator, with a rule per outcome (section 12).
-- Precision (owner decision, 2026-11-26): there is no power analysis, no MDE table and no pilot. The smallest effect of interest is 0.02 nDCG@10 (O2, decided by the owner on 2026-11-14, with a written justification in pre-registration section 10). Each row's 95% interval is read against plus and minus 0.02: an interval inside it means no meaningful difference, and a wider interval means the test could not tell. The reading is descriptive and adds no test. No TOST runs (section 10).
-- Every main-run pod uses one RunPod GPU type, chosen by a timing job before the freeze. The Mac scores the results.
-- Budget: estimate $1,122 (an estimate, not measured), ceiling $1,716 (amended 2026-11-25; was about $730 and $975), pods and hosted calls together. The hosted-call key carries a credit limit, so an overrun stops cleanly. At the ceiling a results-blind drop order applies: (1) Legal RAG Bench answer generation, (2) the length-controlled check, (3) the closed-book run with the RAG prompt, then stop. E1 has its own ceiling and is not in this order. A run that finishes every confirmatory item after drops is "complete with registered drops", each drop a numbered deviation. No confirmatory item is dropped by choice (section 17).
+- Precision (owner decision, 2026-11-26): there is no power analysis, no MDE table and no pilot. The smallest effect of interest is 0.02 nDCG@10 (O2, decided by the owner on 2026-11-14, with a written justification in pre-registration section 10). Each row's 95% interval is read against plus and minus 0.02: an interval inside it means no meaningful difference, and a wider interval means the test could not tell. The reading is descriptive and adds no test, and no TOST runs (section 10).
+- Every main-run pod uses one RunPod GPU type, chosen by a timing job before the freeze, and the Mac scores the results.
+- Budget: estimate $1,122 (an estimate, not measured), ceiling $1,716 (amended 2026-11-25; was about $730 and $975), pods and hosted calls together. The hosted-call key carries a credit limit, so an overrun stops cleanly. At the ceiling a results-blind drop order applies: (1) Legal RAG Bench answer generation, (2) the length-controlled check, (3) the closed-book run with the RAG prompt, then stop. E1 has its own ceiling and is not in this order. A run that finishes every confirmatory item after drops is "complete with registered drops", each drop a numbered deviation, and no confirmatory item is dropped by choice (section 17).
 - Pre-registration: the pre-registration is the main file of the OSF deposit at the freeze commit, with this proposal, the protocol history and `plan.json`. The Part 2 protocol has its own later deposit (owner decision, 2026-11-25).
 
 ### Runtime and hosted models
 
-- Local models: llama.cpp only. `plan.json` pins the repository, file, SHA-256, build and server arguments of each one. The live-server check passes before the first score. Pre-registration section 16 holds one pins table; the items still marked missing there (answer-model host, reasoning mode and output cap, query instruction, hybrid settings, FreshStack revision, prompt hashes) are pre-freeze tasks.
+- Local models: llama.cpp only. `plan.json` pins the repository, file, SHA-256, build and server arguments of each one, and the live-server check passes before the first score. Pre-registration section 16 holds one pins table; the items still marked missing there (answer-model host, reasoning mode and output cap, query instruction, hybrid settings, FreshStack revision, prompt hashes) are pre-freeze tasks.
 - Answer model: `deepseek/deepseek-v4.1-flash-1017`, through the API only, with one pinned upstream host. The open-weight model is too large for one pod, and smaller open models answer worse (protocol A2).
 - Main claim checker GLM-5.3 and Ragas judge `openai/gpt-oss-120b`: hosted, pinned by model ID.
-- Limitation: results describe OMRS retrieval with one hosted answer model. Clef-Flash gives a local path for the faithfulness check. The answer step has no local path in this paper.
+- Limitation: results describe OMRS retrieval with one hosted answer model. Clef-Flash gives a local path for the faithfulness check, whereas the answer step has no local path in this paper.
 
 ## Step 3: Part 2, controlled comparison with RAGFlow (Confirmatory)
 
 A separate experiment with its own number, protocol, freeze and OSF deposit (owner decision, 2026-11-25). Part 2 is frozen after the Experiment 35 freeze and before any Experiment 35 half-B score exists. If that cannot be done in time, Part 2 is dropped or re-planned, and it never uses half-B results. Experiment 35 does not depend on Part 2. It reuses the Experiment 35 corpora (FreshStack full corpus), question IDs, half split, prompt, answer model, checkers and judges. The points Experiment 35 fixes for Part 2 are in pre-registration section 18, which wins over this section on those points. This proposal governs every other Part 2 fact until the Part 2 protocol is frozen; after that, the Part 2 protocol governs them.
 
-**Estimand.** The cost decision at master flow step 7.2a (rule 9) fixes which estimand applies, before any half-B score exists. The estimand is never chosen after seeing results. The shared models are fixed in both cases. OMRS is the A3 cell chosen on half A from the 72-setup search.
+**Estimand.** The cost decision at master flow step 7.2a (rule 9) fixes which estimand applies, before any half-B score exists, and the estimand is never chosen after seeing results. The shared models are fixed in both cases, and OMRS is the A3 cell chosen on half A from the 72-setup search.
 
-- If the matched RAGFlow search runs: "selected OMRS against selected RAGFlow". The RAGFlow cell is chosen on half A by the same selection rule. Its configuration hash is time-stamped on OSF with the OMRS hash, before any half-B score exists. Default RAGFlow becomes a secondary, descriptive row.
+- If the matched RAGFlow search runs: "selected OMRS against selected RAGFlow". The RAGFlow cell is chosen on half A by the same selection rule, and its configuration hash is time-stamped on OSF with the OMRS hash, before any half-B score exists. Default RAGFlow becomes a secondary, descriptive row.
 - If the matched search does not run: "selected OMRS against default RAGFlow". RAGFlow runs at its defaults, except the settings shared or set for measurement below. The paper names this tuning gap wherever it states the C1 or C2 result.
 
 ### Why RAGFlow alone
 
-RAGFlow is the only controlled competitor. It has wide adoption and an Apache-2.0 licence. It accepts our llama.cpp models through OpenAI-compatible endpoints, and it returns the chunks it retrieved, so gold-label metrics apply. haiku.rag is dropped: its adoption is low, and one competitor cuts cost and the number of tests. For the wider field, the E1 context table lists the 39 systems on the EnterpriseRAG-Bench leaderboard.
+RAGFlow is the only controlled competitor. It has wide adoption and an Apache-2.0 licence. In addition, it accepts our llama.cpp models through OpenAI-compatible endpoints and returns the chunks it retrieved, so gold-label metrics apply. haiku.rag is dropped: its adoption is low, and one competitor cuts cost and the number of tests. For the wider field, the E1 context table lists the 39 systems on the EnterpriseRAG-Bench leaderboard.
 
 Systems left out, and why:
 
@@ -167,46 +167,46 @@ Systems left out, and why:
 
 ### Which OMRS setup
 
-The main comparison uses one OMRS setup chosen on half A of the Experiment 35 split. A pre-registered rule fixes all four factors: embedder, chunk size, reranker level and hybrid. The exact rule is pre-registration section 14.1 (amendment A3, as restated by A4). It runs in two steps. First, pooled over the three core datasets on half A, it picks the embedder and the reranker size (the Experiment 35 selection rule, amended). Then, at that embedder and reranker size, it picks chunk size, reranker on or off and hybrid on or off by the pooled mean nDCG@10 on half A. Its principles:
+The main comparison uses one OMRS setup chosen on half A of the Experiment 35 split. A pre-registered rule fixes all four factors: embedder, chunk size, reranker level and hybrid. The exact rule is pre-registration section 14.1 (amendment A3, as restated by A4), and it runs in two steps. First, pooled over the three core datasets on half A, it picks the embedder and the reranker size (the Experiment 35 selection rule, amended). Then, at that embedder and reranker size, it picks chunk size, reranker on or off and hybrid on or off by the pooled mean nDCG@10 on half A. Its principles:
 
-- Choose on the three core datasets pooled. Legal RAG Bench takes no part in selection.
+- Choose on the three core datasets pooled, and Legal RAG Bench takes no part in selection.
 - Setups within 0.01 of the best tie. Ties go to the cheaper setup in this order: reranker off, hybrid off, lowest index cost, then smaller chunk size. Index cost is the number of stored vector values (chunks times embedding dimension) summed over the three core datasets, known before any score.
 - The configuration hash is the SHA-256 of the canonical JSON of the selected cell's resolved settings plus the SHA-256 of `halves.json`. A file upload to the registered OSF project time-stamps it before any half-B score is computed (O1, decided by the owner on 2026-11-14).
 
-A **defaults row** sits beside the main comparison: OMRS shipped defaults against default RAGFlow. Both use the embedder chosen on half A and the same answer model. OMRS keeps its own shipped retrieval settings. Default RAGFlow is one RAGFlow run: its defaults read from the pinned release, plus the shared parts (the embedder, and the reranker when the A3 cell has it on) and the two measurement settings (cut-off 0, depth 100) of rule 1. When the matched search does not run, the RAGFlow side of the main row and of the defaults row is this same run, and the table shows its scores once. The row names the tuning gap, which is the part of any OMRS lead that comes from choosing a setup on half A. The defaults row is secondary. It gets paired confidence intervals and no confirmatory claim.
+A **defaults row** sits beside the main comparison: OMRS shipped defaults against default RAGFlow. Both use the embedder chosen on half A and the same answer model, and OMRS keeps its own shipped retrieval settings. Default RAGFlow is one RAGFlow run: its defaults read from the pinned release, plus the shared parts (the embedder, and the reranker when the A3 cell has it on) and the two measurement settings (cut-off 0, depth 100) of rule 1. When the matched search does not run, the RAGFlow side of the main row and of the defaults row is this same run, and the table shows its scores once. The row names the tuning gap, which is the part of any OMRS lead that comes from choosing a setup on half A. The defaults row is secondary, and it gets paired confidence intervals and no confirmatory claim.
 
 A **search-cost figure** shows how much of the OMRS score comes from selection over the grid. It plots the expected maximum pooled half-A score over n setups drawn at random, adapted from Dodge et al. 2019 (drawn without replacement), computed exactly from the scores sorted in ascending order. One curve covers the 12 A3 cells and one covers the 72 setups. RAGFlow has no point unless its matched search runs; then it gets its own curve over its half-A cells (pre-registration section 14.3).
 
 ### Which questions
 
-Half B only. No selection step in Part 1 or Part 2 reads half B. Every RAGFlow sample taken before the Part 2 freeze (the page-number gate and the repeatability check) comes from half A only, and so does the matched RAGFlow search if it runs. The timing run per dataset indexes the corpus only and sends no question. Each system runs once. The three core datasets are confirmatory; Legal RAG Bench is exploratory. Half B is about half of each dataset, so intervals are wider than in Part 1. C2 is expected to have a wide interval (pre-registration section 10). The report gives the interval of each row; there is no MDE table (owner decision, 2026-11-26).
+Half B only: no selection step in Part 1 or Part 2 reads half B. Every RAGFlow sample taken before the Part 2 freeze (the page-number gate and the repeatability check) comes from half A only, and so does the matched RAGFlow search if it runs. The timing run per dataset indexes the corpus only and sends no question. Each system runs once. The three core datasets are confirmatory; Legal RAG Bench is exploratory. Half B is about half of each dataset, so intervals are wider than in Part 1, and C2 is expected to have a wide interval (pre-registration section 10). The report gives the interval of each row; there is no MDE table (owner decision, 2026-11-26).
 
 ### Rules that keep the comparison fair
 
-1. **Shared parts are fixed.** Both systems use the embedder chosen on half A, the same answer model and prompt, the same 20,480-token budget, the same checkers and judges, the same corpus snapshot and the same question IDs and halves. When the A3 cell has the reranker on, RAGFlow gets the same Qwen3-Reranker file and size through its rerank setting. RAGFlow's similarity cut-off is set to 0 and its retrieval depth to 100, for measurement only. Every other RAGFlow setting is its default, read from the pinned release and not from main-branch documentation (a pre-freeze task). Each system keeps its own parser, chunker and retrieval method. Those are what the comparison measures. The Part 2 protocol gives a settings table with three columns: shared and fixed, default kept, set for measurement.
-2. **Equal evidence.** Request retrieval depth 100 from RAGFlow. Score nDCG@10 on the same units as Experiment 35, after the same collapse. Both systems answer from evidence cut to the same 20,480-token budget. Report mean context tokens per question for each system. On FinanceBench the relevance unit is the one fixed in rule 3.
-3. **FinanceBench relevance unit.** One unit, fixed before the run, applies to every FinanceBench question and to both systems. The primary unit is the page, as in Part 1. A chunk counts for its first page; an OMRS stored chunk has one page, so for OMRS this is the page it covers. Pre-freeze gate: on a seeded FinanceBench sample from half A, confirm that RAGFlow returns a page number for each chunk. Pre-registered fallback: if the gate fails, the primary unit becomes the document for every question and both systems. If the gate passes but a chunk in the main run has no page number, that chunk counts as not relevant at page level for its system, and the report gives the count of such chunks per system. The other unit is reported as a labelled sensitivity analysis. It is required only when both systems provide page provenance; otherwise the report states it is unavailable and gives the count of questions affected. No question is dropped, and no question changes unit, because of one system's output.
+1. **Shared parts are fixed.** Both systems use the embedder chosen on half A, the same answer model and prompt, the same 20,480-token budget, the same checkers and judges, the same corpus snapshot and the same question IDs and halves. When the A3 cell has the reranker on, RAGFlow gets the same Qwen3-Reranker file and size through its rerank setting. RAGFlow's similarity cut-off is set to 0 and its retrieval depth to 100, for measurement only. Every other RAGFlow setting is its default, read from the pinned release and not from main-branch documentation (a pre-freeze task). Each system keeps its own parser, chunker and retrieval method, and these are what the comparison measures. The Part 2 protocol gives a settings table with three columns: shared and fixed, default kept, set for measurement.
+2. **Equal evidence.** Request retrieval depth 100 from RAGFlow, and score nDCG@10 on the same units as Experiment 35, after the same collapse. Both systems answer from evidence cut to the same 20,480-token budget. Report mean context tokens per question for each system. On FinanceBench the relevance unit is the one fixed in rule 3.
+3. **FinanceBench relevance unit.** One unit, fixed before the run, applies to every FinanceBench question and to both systems. The primary unit is the page, as in Part 1. A chunk counts for its first page; an OMRS stored chunk has one page, so for OMRS this is the page it covers. Pre-freeze gate: on a seeded FinanceBench sample from half A, confirm that RAGFlow returns a page number for each chunk. Pre-registered fallback: if the gate fails, the primary unit becomes the document for every question and both systems. If the gate passes but a chunk in the main run has no page number, that chunk counts as not relevant at page level for its system, and the report gives the count of such chunks per system. The other unit is reported as a labelled sensitivity analysis, and it is required only when both systems provide page provenance; otherwise the report states it is unavailable and gives the count of questions affected. No question is dropped, and no question changes unit, because of one system's output.
 4. **Answers.** Each system's retrieved evidence goes through the common OMRS answer harness, with the same prompt, the answer model `deepseek/deepseek-v4.1-flash-1017` and the same 20,480-token budget. The answer difference then comes from parsing, chunking and retrieval only. RAGFlow's own chat pipeline output may be reported descriptively, and it never enters C1 or C2.
 5. **Determinism.** Search runs once per system. Before the run, repeat RAGFlow retrieval on a small seeded half-A sample and report whether the ranked lists match. Rerun OMRS search for the chosen setup on its sealed Experiment 35 index and check that the lists equal the saved ones.
 6. **Pin and disclose.** Pin the RAGFlow release and container digests. Record the full configuration, parser settings included. Send the configuration to the RAGFlow maintainers before the run and log every reply. Do not tune RAGFlow below its defaults, apart from the settings of rule 1.
 7. **Human labels.** Part 2 adds its own correctness labels and human-agreement sample, drawn from the answers of both systems, so judge agreement covers RAGFlow answers. L2 is the primary Part 2 labeller, so the OMRS authors' labels are the check, not the gate. System identity is hidden: both systems' answers are shuffled into one list. Labellers follow a written Part 2 correctness guideline, with worked examples from outside every sample, fixed before the first label. They run in Part 2. The Experiment 35 label counts do not change.
 8. **Report.** Map every retrieved chunk to the dataset's unit ID. Give one table per dataset, separate from the Experiment 35 tables.
-9. **Matched RAGFlow search (conditional).** A retrieval-only RAGFlow search on half A (the same selection rule, 12 to 24 cells). Its exact cell list (the RAGFlow settings varied and their levels) is fixed after the OMRS half-A scores are known, because the shared embedder and reranker size come from them, and before any half-B score exists. It is recorded before the cost measurement at master flow step 7.2. It runs only if its projected pod cost, measured at master flow step 7.2, is at most $50. The decision and its cost figure are recorded at master flow step 7.2a, before any half-B score exists. The decision fixes the estimand (see "Estimand" above). If the search runs, the selected RAGFlow cell enters C1 and C2, its configuration hash is time-stamped on OSF with the OMRS hash before any half-B score exists, default RAGFlow becomes a secondary, descriptive row, and the search-cost figure shows a RAGFlow curve.
+9. **Matched RAGFlow search (conditional).** This is a retrieval-only RAGFlow search on half A (the same selection rule, 12 to 24 cells). Its exact cell list (the RAGFlow settings varied and their levels) is fixed after the OMRS half-A scores are known, because the shared embedder and reranker size come from them, and before any half-B score exists. It is recorded before the cost measurement at master flow step 7.2. It runs only if its projected pod cost, measured at master flow step 7.2, is at most $50. The decision and its cost figure are recorded at master flow step 7.2a, before any half-B score exists. The decision fixes the estimand (see "Estimand" above). If the search runs, the selected RAGFlow cell enters C1 and C2, its configuration hash is time-stamped on OSF with the OMRS hash before any half-B score exists, default RAGFlow becomes a secondary, descriptive row, and the search-cost figure shows a RAGFlow curve.
 10. **Missing outcomes.** Every half-B question stays in both systems' denominators. Retries follow the content-blind resend rule of Part 1 only. A RAGFlow timeout or error that remains scores 0 for C1 and gets an answer from empty evidence for C2. A list shorter than 10 units scores the missing ranks as not relevant. A document RAGFlow fails to parse stays in the corpus count and is reported with the questions it affects. A chunk that does not map to a dataset unit counts as not relevant and is counted. A sensitivity analysis uses the questions where both systems indexed every gold document. The pre-registration section 12 rules apply to both systems alike: an answer still missing after the resend rule, from either system, scores 0 for correctness. A question enters the C2 contrast only when both systems' Ragas rows are judged (complete pairs). Every exclusion is counted per system, and a sensitivity analysis scores unjudged rows 0 and keeps every question (pre-registration section 18).
-11. **Conflict of interest.** The authors built OMRS. The paper states this. The safeguards are: the pre-registration and its deviation log; selection on half A only; Holm families fixed before the run; blind labels with L2 as primary labeller; the published RAGFlow settings table and maintainer correspondence; and release of every output, RAGFlow outputs included.
+11. **Conflict of interest.** The authors built OMRS, and the paper states this. The safeguards are: the pre-registration and its deviation log; selection on half A only; Holm families fixed before the run; blind labels with L2 as primary labeller; the published RAGFlow settings table and maintainer correspondence; and release of every output, RAGFlow outputs included.
 
 ### Hypotheses C1 and C2
 
 "RAGFlow" below means selected RAGFlow if the matched search runs, else default RAGFlow (see "Estimand").
 
-- **C1:** selected OMRS and RAGFlow differ in retrieval nDCG@10. Null: zero difference. Two-sided, per core dataset.
-- **C2:** selected OMRS and RAGFlow differ in answer correctness, measured by continuous Ragas `AnswerCorrectness`. Null: zero difference. Two-sided, per core dataset. FinanceBench number match is secondary.
+- **C1:** selected OMRS and RAGFlow differ in retrieval nDCG@10. The null is zero difference, and the test is two-sided, per core dataset.
+- **C2:** selected OMRS and RAGFlow differ in answer correctness, measured by continuous Ragas `AnswerCorrectness`. The null is zero difference, and the test is two-sided, per core dataset. FinanceBench number match is secondary.
 
-C1 and C2 form their own Holm family, separate from H1 to H8b: Holm runs per dataset across C1 and C2 (a family of 2 per core dataset). The cross-dataset rule is the 2-of-3 rule of Part 1 with the same-sign rule: a hypothesis holds when it counts with the same sign on at least 2 of the 3 core datasets (FinanceBench, FreshStack, BioASQ). A count with the opposite sign on the third dataset is reported as a dataset-dependent effect and does not stop the hypothesis holding. The report states the direction. Each test pairs the two systems question by question, with the analysis of pre-registration section 9:
+C1 and C2 form their own Holm family, separate from H1 to H8b: Holm runs per dataset across C1 and C2 (a family of 2 per core dataset). The cross-dataset rule is the 2-of-3 rule of Part 1 with the same-sign rule: a hypothesis holds when it counts with the same sign on at least 2 of the 3 core datasets (FinanceBench, FreshStack, BioASQ). A count with the opposite sign on the third dataset is reported as a dataset-dependent effect and does not stop the hypothesis holding, and the report states the direction. Each test pairs the two systems question by question, with the analysis of pre-registration section 9:
 
 - FreshStack and BioASQ: GEE on question clusters with bias-reduced covariance (Mancl and DeRouen 2001) and a t reference distribution.
 - FinanceBench: questions share documents, so the decision p-value comes from a document-level sign-flip permutation test, and the interval inverts the same test. The randomisation test is the recommended test for comparing two IR systems (Smucker, Allan and Carterette 2007); here it flips signs per document, not per question.
-- No McNemar test where documents cluster. Any binary secondary measure is reported descriptively or with a test that allows for clustering (Obuchowski 1998).
+- No McNemar test is used where documents cluster, and any binary secondary measure is reported descriptively or with a test that allows for clustering (Obuchowski 1998).
 
 C2 needs its own Part 2 correctness gate: the pre-registration section 11.2 rule (kappa point estimate at least 0.60 and lower 95% bound at least 0.40, per core dataset), on labels from both systems' answers. A failed gate leaves C2 in the family as "not testable" on that dataset. Legal RAG Bench and the defaults row get paired intervals and no confirmatory test.
 
@@ -220,7 +220,7 @@ The Part 2 protocol (C1, C2) goes to its own OSF deposit at the Part 2 freeze (o
 
 ### What the Part 2 protocol must hold before its freeze
 
-Until these items exist, Part 2 cannot freeze. Each can be short in the protocol. They come from the methods review of 13 November 2026 (findings F2, F9, F10, F17 to F21, F27 to F29).
+Part 2 cannot freeze until these items exist. Each can be short in the protocol, and they come from the methods review of 13 November 2026 (findings F2, F9, F10, F17 to F21, F27 to F29).
 
 1. Experiment number, folder and `experiment.json` (purpose `publication`, Confirmatory), from master flow step 7.1.
 2. C1 and C2 with nulls, decision rule, Holm family of 2 per core dataset and the 2-of-3 same-sign rule, as above.
@@ -245,11 +245,11 @@ Until these items exist, Part 2 cannot freeze. Each can be short in the protocol
 
 ## Step 4: EnterpriseRAG-Bench context run (E1, descriptive)
 
-**E1:** OMRS's document recall, answer correctness, completeness and overall score on EnterpriseRAG-Bench, shown beside published systems. E1 is descriptive only. It has no significance test.
+**E1:** OMRS's document recall, answer correctness, completeness and overall score on EnterpriseRAG-Bench, shown beside published systems. E1 is descriptive only and has no significance test.
 
 - Run the A3 setup once on the full corpus (511,962 synthetic documents). A subset would not be comparable with the leaderboard.
 - Rerun the benchmark's published BM25 and vector-search baselines in our pipeline as a calibration anchor. If the reruns land near the published baseline scores, our pipeline and scoring match theirs.
-- The benchmark uses GPT-5.4 as answer model and judge. Leaderboard entries mostly do not state their answer model. Each difference therefore compares whole configurations, not OMRS retrieval alone.
+- The benchmark uses GPT-5.4 as answer model and judge, whereas leaderboard entries mostly do not state their answer model. Each difference therefore compares whole configurations, not OMRS retrieval alone.
 - E1 answer model: GPT-5.4, the same as the EnterpriseRAG-Bench baselines, because E1 only sits beside the leaderboard as context. All E1 runs in our pipeline (the A3 setup and the two baseline reruns) use GPT-5.4. This differs from Parts 1 and 2, which use `deepseek/deepseek-v4.1-flash-1017`.
 - Put leaderboard scores in a separate context table. Give each score its label revision, the date checked and the answer model where stated.
 - Cost: E1 needs its own estimate and ceiling before any E1 run. E1 stays descriptive and is dropped first if the budget is short.
@@ -257,7 +257,7 @@ Until these items exist, Part 2 cannot freeze. Each can be short in the protocol
 Evaluation procedure:
 
 1. Pin the benchmark commit and the corpus revision. Record the gold-label revision for each score.
-2. Use the main `questions.jsonl`. Exclude the metadata-dependent `extra_questions.jsonl`. Check the scored-question count: the paper describes 500 questions; the leaderboard categories summed to 470 on 9 November 2026.
+2. Use the main `questions.jsonl` and exclude the metadata-dependent `extra_questions.jsonl`. Check the scored-question count: the paper describes 500 questions; the leaderboard categories summed to 470 on 9 November 2026.
 3. Save one JSONL row per question: `{"question_id":"qst_0001","answer":"...","document_ids":["dsid_abc","dsid_def"]}`. Map each retrieved chunk to its `dsid_*` identifier and remove duplicates.
 4. Run the official `src.scripts.answer_evaluation.metrics_based_eval` with GPT-5.4 and record every argument.
 5. Keep the default citation stripping and document-correction flow. Do not use `--skip-citation-stripping` or `--no-correction`. Keep `questions_updated.jsonl` and report the corrected questions.
@@ -300,7 +300,7 @@ The journal's own author guide covers ORCID, CRediT, the funding wording, confli
 
 ## What the publication rules change in the experiment
 
-1. Build a small example set that we may share, with its expected output and a short guide to reading it. The Software Tool Article needs it.
+1. Build a small example set that we may share, with its expected output and a short guide to reading it, because the Software Tool Article needs it.
 2. Separate shareable outputs from restricted ones in `output/`.
 3. Respect the dataset licences:
    - FinanceBench is CC BY-NC. Do not release its text or derived files under CC BY.
