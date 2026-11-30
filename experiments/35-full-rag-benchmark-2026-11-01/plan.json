@@ -505,11 +505,11 @@
   "frozen": [
     {
       "name": "preregistration.md",
-      "sha256": "2ecb6d2f03e1dc7404639e3f33f200157be6cbb611c799a0967274a2706dd7ec"
+      "sha256": "75e7b63d5aec2bbf35391ca7eebde0ddd35899dfa4a65ba7e53c78e11f67b8c2"
     },
     {
       "name": "protocol.md",
-      "sha256": "96cf863a6c30064aee77afd65f662e0b83fea16fe9adf0876a1fc5b867327618"
+      "sha256": "6c38fa02eaee54f6d2f074b1adab8ebe22c48d8f7399654108a87de7a476f529"
     },
     {
       "name": "halves.json",
@@ -537,7 +537,7 @@
     },
     {
       "name": "docs/proposals/first-publication-benchmark.md",
-      "sha256": "6635f530cecf2d21e6a73be6f13367837031559a1c98c6fa3fb08952ab4652a8"
+      "sha256": "3176d303b82646d36f89f19ef916a1322e2702008dadefca2d4cfd56d58abdc9"
     }
   ],
   "runtime": {
@@ -852,6 +852,13 @@
       "before_first_run": true,
       "summary": "Readiness-review fixes (owner decisions, 2026-11-27). (1) Pooled inverse-variance FinanceBench plus FreshStack estimate for rows 12 to 19, secondary, decides nothing. (2) Classifier: gates 1 and 2 reported as development rounds; A14 confirmed; all-claims faithfulness always reported; gate 3 draws 34/33/33 from the three core datasets. (3) L2 labels all 450 faithfulness claims (labels35.py plan faith-full: claim kinds staged, correctness full); seed 20261123 retired. (4) A fixed blind relevance audit replaces the O3 trigger and closes P4: 300 unjudged top-3 units, 50 per arm (hybrid on only, hybrid off only) per core dataset, seed 20261120, L1 and L2 label all, bootstrap seed 20261145, descriptive; P19 builds it. (5) Part 2: the same audit design replaces trigger (b) for C1. No hypothesis, row, Holm family, test, pass mark or budget changes. (6) Text fixes from the consistency audit and the reviewer, listed as items 6 onwards in protocol.md section 0.22: A1 to A9 and A11 to A15 (A10 applied, item 28) and R1 to R10.",
       "where": "preregistration.md sections 1, 9, 11.1, 11.3, 16, 18, 21, 22, 23; protocol.md section 0.22; labels35.py"
+    },
+    {
+      "id": "A19",
+      "date": "2026-11-30",
+      "before_first_run": true,
+      "summary": "Wording revision for readability in the operator's voice (owner decision, 2026-11-30), before the OSF deposit and before any measured run. preregistration.md, protocol.md and docs/proposals/first-publication-benchmark.md reworded (and the non-frozen experiment README.md and examples/README.md in the same way); apart from protocol.md section 0.23 and the A19 entries in the preregistration.md Date and History lines, every heading, table row, code block, inline code span, link target, number, bold label and the paragraph and list structure are unchanged (checked by script against freeze commit 12a629f0). The 17 sentences quoted by the label guidelines are unchanged, so the guidelines keep their hashes. No hypothesis, row, Holm family, test, threshold, seed, pass mark, budget, prompt or data change. Frozen hashes of the three files updated (re-freeze).",
+      "where": "preregistration.md (section 1 and wording throughout); protocol.md (section 0.23 and wording throughout); docs/proposals/first-publication-benchmark.md; plan.json frozen"
     }
   ]
 }

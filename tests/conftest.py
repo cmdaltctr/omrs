@@ -776,3 +776,40 @@ def pdf_dir(fixtures_dir: Path) -> Path:
 def corrupt_dir(fixtures_dir: Path) -> Path:
     """Return path to the directory with a corrupt PDF and a good TXT."""
     return fixtures_dir / "corrupt_dir"
+
+
+_PREWARM_TREE_SITTER_LANGUAGES: tuple[str, ...] = (
+    "python",
+    "typescript",
+    "javascript",
+    "go",
+    "rust",
+)
+
+
+def pytest_configure(config: pytest.Config) -> None:
+    """Pre-warm tree-sitter grammars on the xdist controller before workers spawn.
+
+    ``tree-sitter-language-pack`` 1.x downloads and caches grammars lazily on
+    first use behind a shared cache lock. Under ``pytest -n auto`` on a cold
+    CI runner, parallel workers can race on that cache lock and fall back from
+    ``CodeSplitter`` to ``SentenceSplitter`` on the first code-chunking test.
+    Warming the test languages once on the controller avoids that race while
+    adding no cost to serial single-file runs.
+    """
+    if hasattr(config, "workerinput"):
+        return
+    if not getattr(config.option, "numprocesses", None):
+        return
+    try:
+        from tree_sitter_language_pack import get_parser
+    except ImportError:
+        return
+    import logging
+
+    log = logging.getLogger(__name__)
+    for lang in _PREWARM_TREE_SITTER_LANGUAGES:
+        try:
+            get_parser(lang)
+        except Exception as exc:  # pragma: no cover - best-effort cache warm-up
+            log.debug("Skipped tree-sitter pre-warm for %s: %s", lang, exc)

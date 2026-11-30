@@ -1,13 +1,13 @@
 # Experiment 35: Full-Document Local RAG Benchmark
 
-Experiment 35 measures how four retrieval choices in OMRS affect retrieval quality, groundedness, and answer correctness across real document benchmarks:
+Experiment 35 measures how four retrieval choices in OMRS affect retrieval quality, groundedness, and answer correctness across real document benchmarks. The choices are:
 
 - **Embedding model size:** Qwen3-Embedding `0.6B`, `4B`, `8B` (GGUF Q8_0 on `llama.cpp`)
 - **Chunk size:** `512`, `1,024`, `2,048` Qwen3 tokens
 - **Reranker:** `off`, Qwen3-Reranker `0.6B`, `4B`, `8B`
-- **Hybrid sparse fusion:** `off` vs BM25 (`on`, RRF `k=60`)
+- **Hybrid sparse fusion:** `off` compared with BM25 (`on`, RRF `k=60`)
 
-Core datasets: FinanceBench (150 questions, 84 SEC PDFs), FreshStack LangChain (203 queries, 49,514 corpus documents), and BioASQ (`rag-mini-bioasq`, 707 questions, 40,181 passages). Exploratory dataset: Legal RAG Bench (100 questions, 4,876 passages).
+The core datasets are FinanceBench (150 questions, 84 SEC PDFs), FreshStack LangChain (203 queries, 49,514 corpus documents), and BioASQ (`rag-mini-bioasq`, 707 questions, 40,181 passages). The exploratory dataset is Legal RAG Bench (100 questions, 4,876 passages).
 
 ## Key Documents
 
@@ -40,7 +40,7 @@ experiments/35-full-rag-benchmark-2026-11-01/
 
 ## Common Commands
 
-Run from the repository root unless noted:
+Run these commands from the repository root, unless a comment says otherwise.
 
 ```bash
 # Check experiment metadata and pins
@@ -66,4 +66,4 @@ uv run --no-sync python prefreeze/watch/mac_watch35.py \
 
 ## Data and Outputs
 
-Large corpora, model weights, pod tarballs, and experiment outputs stay outside Git under `~/Development/DATA/omrs/experiments/35-full-rag-benchmark-2026-11-01/` (indexed with SHA-256 checksums in `~/Development/DATA/omrs/DATA_LOCATIONS.md`). Never commit corpus text, `.env` files, or personal paths.
+Large corpora, model weights, pod tarballs, and experiment outputs are kept outside Git under `~/Development/DATA/omrs/experiments/35-full-rag-benchmark-2026-11-01/` (indexed with SHA-256 checksums in `~/Development/DATA/omrs/DATA_LOCATIONS.md`). Never commit corpus text, `.env` files, or personal paths.
