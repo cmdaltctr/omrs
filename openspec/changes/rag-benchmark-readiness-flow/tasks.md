@@ -75,7 +75,7 @@ Follow the steps in order (design D5). "Exp 35 task N" means a task in `experime
 ### D. Harness code
 
 - [x] 6.8 Exp 35 section 2 (tasks 2.1 to 2.10) in its own worktree, tests first, `./scripts/local_ci.sh`, PR into `v3`, CI and CodeRabbit. GATE G7b: the operator says merge. Done 2026-11-11: PR #205 merged into v3 (3b0f3026) on the operator's instruction; pod scripts in PR #206 (e2b997ac).
-- [ ] 6.9 Exp 35 task 3.4: the shareable example set. Verify: the release check from task 2.10 passes on it.
+- [x] 6.9 Exp 35 task 3.4: the shareable example set. Verify: the release check from task 2.10 passes on it. Done 2026-11-29: `experiments/35-full-rag-benchmark-2026-11-01/examples/` passed `release_check.py` against all 40,181 BioASQ passages with 0 findings.
 
 ### E. Smoke run on the run machine
 

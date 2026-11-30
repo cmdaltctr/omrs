@@ -19,3 +19,14 @@ regexTarget = "match"
 regexes = [
   '''tokenizer\.(sha256|revision)=[0-9a-f]{40,64}''',
 ]
+
+[[allowlists]]
+description = "Public Qwen3-Embedding-4B HuggingFace commit revision in Exp 35 shareable example trace is a content hash, not a secret"
+condition = "AND"
+paths = [
+  '''experiments/35-full-rag-benchmark-2026-11-01/examples/expected_output/trace\.jsonl''',
+]
+regexTarget = "match"
+regexes = [
+  '''tokenizer_revision": "[0-9a-f]{40}''',
+]

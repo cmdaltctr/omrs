@@ -64,16 +64,16 @@
 | Checker selection runs | LLM-AggreFact test split (external data) and smoke claims | The own-claims guard limits were set after the smoke data were seen (`protocol.md` section 4.4). |
 | Experiment 48 timing | Embedding speed on slices of FreshStack, BioASQ and FinanceBench | Timing only, no scores. |
 
-**Half of each question seen before the freeze (P12, 2026-11-25).** The list holds the 15 smoke questions of the second row and the questions behind the 100-claim second classifier-gate sample (seed 20261142, test pod session of 2026-11-24; this includes the two FreshStack recheck questions 77536364 and 77762811). The factorial smoke run of FLOW step 6.10 has not run; its IDs join this list when it does.
+**Half of each question seen before the freeze (P12, updated 2026-11-29).** The list holds the 15 smoke questions of the second row, the questions behind the 100-claim second classifier-gate sample (seed 20261142, test pod session of 2026-11-24; this includes the two FreshStack recheck questions 77536364 and 77762811), the 30 smoke questions of the 2026-11-28 freeze check (`freeze-check-2026-11-28`), and the 5 FreshStack smoke questions of the 2026-11-29 post-layout dry run (`freeze-rerun-2026-11-29`).
 
 | Dataset | Half | Question IDs |
 | --- | --- | --- |
 | bioasq | A | 1102, 1156, 1243, 1319, 1864, 2291, 3061, 3449, 3495, 384, 4260, 4492 |
 | bioasq | B | 1122, 1372, 1888, 2410, 2915, 3117, 3270, 3510, 374, 4043, 502, 604, 82, 825 |
 | financebench | A | financebench_id_00299, financebench_id_00476, financebench_id_00720, financebench_id_01163, financebench_id_01928, financebench_id_01964, financebench_id_03069, financebench_id_04458, financebench_id_04672, financebench_id_04784 |
-| financebench | B | financebench_id_00684, financebench_id_01319, financebench_id_01476, financebench_id_01484, financebench_id_01912, financebench_id_02024, financebench_id_05718 |
-| freshstack | A | 75979420, 76244938, 77057028, 77536364, 77762811, 77828572, 78165764, 78213463 |
-| freshstack | B | 76404464, 78048414 |
+| financebench | B | financebench_id_00684, financebench_id_00702, financebench_id_00859, financebench_id_01319, financebench_id_01476, financebench_id_01484, financebench_id_01912, financebench_id_02024, financebench_id_05718 |
+| freshstack | A | 75979420, 76244938, 76769872, 77057028, 77536364, 77557699, 77762811, 77828572, 78165764, 78213463, 78552532 |
+| freshstack | B | 76404464, 76473726, 78048414 |
 
 ## 6. Metrics
 
