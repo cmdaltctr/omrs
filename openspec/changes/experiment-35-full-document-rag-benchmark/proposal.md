@@ -1,6 +1,6 @@
 # Experiment 35: Reproducible Local RAG Benchmark of OMRS
 
-> Status: DRAFT. Purpose `publication`, size Confirmatory. Commit `protocol.md` and `plan.json` before the first measured run. From amendment A4 (2026-11-14), `experiments/35-full-rag-benchmark-2026-11-01/preregistration.md` governs the live design; where this change differs, it wins.
+> Status: FROZEN 2026-11-30 (freeze commit `12a629f039372ccc3c27200d63ccb11eb00a3b4e`). Purpose `publication`, size Confirmatory. `protocol.md`, `preregistration.md`, and `plan.json` are frozen; OSF deposit pending (task 4B.6) before the first measured run. From amendment A4 (2026-11-14), `experiments/35-full-rag-benchmark-2026-11-01/preregistration.md` governs the live design; where this change differs, it wins.
 
 ## Pre-freeze amendment A1 (2026-11-12)
 

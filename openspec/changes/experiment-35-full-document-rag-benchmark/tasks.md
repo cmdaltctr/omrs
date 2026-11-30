@@ -1,6 +1,6 @@
 # Tasks: Experiment 35 Reproducible Local RAG Benchmark
 
-> DRAFT. Do not start a measured run until the pre-freeze tasks of section 4 are complete and committed (tasks 4A.4a, 4A.6 to 4A.8, 4B.4, 4B.5, 4B.5a, 4B.7 and 4C.2 run during or after the measured run and stay beside their amendment). Section 1 starts only after `pipeline-sweep-llamacpp` passes its exit rule.
+> FROZEN 2026-11-30 (freeze commit `12a629f039372ccc3c27200d63ccb11eb00a3b4e`, Gate G7; owner approved budget estimate $1,122 and ceiling $1,716). OSF deposit pending (task 4B.6) before the first measured run. Tasks 4A.4a, 4A.6 to 4A.8, 4B.4, 4B.5, 4B.5a, 4B.7 and 4C.2 run during or after the measured run and stay beside their amendment.
 
 ## 1. Prepare the protocol inputs
 
@@ -42,7 +42,7 @@
 
 - [x] 4.1 Run a small smoke subset of each dataset through every arm. Do not score it as a result. Verify: every stage writes traces without error and the budget in 1.11 is not exceeded on extrapolation. Smoke run done 2026-11-11: pod run, traces in DATA/omrs/experiments/35-full-rag-benchmark-2026-11-01/prefreeze-final/smoke-out/; nothing scored. Open: (a) task 1.11 has no budget yet, so the extrapolation check cannot pass; (b) done 2026-11-11: the FreshStack-only smoke rerun passed the guard for Clef-Flash (ADR-119 A7, data in fs-rerun/). Its two harness errors are fixed: question 77762811 (query limit, `32c42c16`) and question 77536364 (no room for question and draft in a refine round, `core/answer/synthesis.py`, PR #207). (c) open: on the main-run pod, before the full run, answer FreshStack questions 77536364 and 77762811 in every arm with the fixed code and check zero errors in their traces. Tick this task after (a) and (c). Reconciled 2026-11-29: (a) met by 4A.5 budget approved 2026-11-25 (amendment A8: $1,122 estimate, $1,716 ceiling); (c) met 2026-11-25 on P2 pod `q2pr74unxye0mj` (30/30 zero-error answers across 15 setups); all 63 freeze-check stages passed 2026-11-28 (`freeze-check-2026-11-28`) and post-layout Linux dry run passed 2026-11-29 (`freeze-rerun-2026-11-29`).
 - [x] 4.2 Commit `protocol.md` and `plan.json`. Verify: the commit exists before the first line of `output/run-records.jsonl`. Done 2026-11-30 (Gate G7 freeze commit; `plan.json` `frozen` populated with SHA-256 digests for `preregistration.md`, `protocol.md`, `halves.json`, `classify-examples.json`, all four `guidelines/*.md`, and `docs/proposals/first-publication-benchmark.md`).
-- [ ] 4.3 Remove DRAFT status from this change. Verify: the status line names the freeze commit.
+- [x] 4.3 Remove DRAFT status from this change. Verify: the status line names the freeze commit. Done 2026-11-30: status line updated to `FROZEN 2026-11-30 (freeze commit 12a629f039372ccc3c27200d63ccb11eb00a3b4e)`.
 
 ## 4A. Pre-freeze amendment A1 (2026-11-12)
 
