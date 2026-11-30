@@ -5,7 +5,7 @@ This folder holds a small, self-contained example of Experiment 35 inputs and ou
 ## Attribution and Licence
 
 - Source dataset: BioASQ (`enelpol/rag-mini-bioasq`, test split), licensed under **CC BY 2.5**.
-- Included items: three pre-freeze smoke questions (`4043`, `1372`, `604`, all in Half B). They were recorded from the 2026-11-28 pre-freeze check (`e4b-c1024-r0.6b-hon`, run 1).
+- Included items: three pre-freeze smoke questions (`4043`, `1372`, `604`, all in Half B). They were recorded from the 2026-11-28 pre-freeze check (`e4b-c1024-r0.6b-hon`, run 1) and are declared in `preregistration.md` section 5 as pre-freeze smoke items that are never scored as results and feed no selection step or analysis.
 - Only question metadata, gold PubMed passage IDs, ranked chunk IDs, numeric scores, and one search trace appear here. No PubMed abstract text is included.
 
 ## Files and How to Read Them
@@ -24,7 +24,7 @@ This file holds the top 10 retrieved chunks per question from setup `e4b-c1024-r
 - `chunks`: ranked list of `{chunk_id, score, stem, page_label, tokens}` entries. On BioASQ, `stem` is the PubMed passage ID that is used for unit scoring.
 
 ### `expected_output/scores.jsonl` and `expected_output/scores-summary.json`
-These files hold the retrieval scores that `analysis/scoring35.py` (`score_question` and `summarise`) produced from `expected_output/search.jsonl`. The fields are:
+These files hold illustrative retrieval scores computed offline from `expected_output/search.jsonl` with the pure helper functions `score_question` and `summarise` in `analysis/scoring35.py`, not written through the guarded main-run `write_scores` path (which stays gated by `require_half_b`). The fields are:
 - `units`: top 10 unique passage IDs in rank order.
 - `ndcg_at_10`: binary nDCG@10 (primary retrieval metric).
 - `recall_at_10`: share of gold passages found in the top 10 units.
