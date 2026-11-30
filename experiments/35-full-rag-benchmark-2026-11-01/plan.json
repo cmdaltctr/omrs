@@ -502,7 +502,44 @@
       "threshold": 0.5
     }
   ],
-  "frozen": [],
+  "frozen": [
+    {
+      "name": "preregistration.md",
+      "sha256": "2ecb6d2f03e1dc7404639e3f33f200157be6cbb611c799a0967274a2706dd7ec"
+    },
+    {
+      "name": "protocol.md",
+      "sha256": "96cf863a6c30064aee77afd65f662e0b83fea16fe9adf0876a1fc5b867327618"
+    },
+    {
+      "name": "halves.json",
+      "sha256": "7ccff757d7c04e821d3383e2ead4eb1300e52ee7f579f620f4c35e4f13de1a26"
+    },
+    {
+      "name": "classify-examples.json",
+      "sha256": "616e60b0ee5df29df9f0433f53856b022511b776961f01228106d99ddc0091fb"
+    },
+    {
+      "name": "guidelines/claim_kinds.md",
+      "sha256": "185e7dd658c611920a6cd9d9cb803c3849aceeb267dc4915bb392f318e71b748"
+    },
+    {
+      "name": "guidelines/correctness.md",
+      "sha256": "ccc8295d67e2816b9c1be2ab74bdf2b8b94e30f31b2207aa9d33e8ac21a46263"
+    },
+    {
+      "name": "guidelines/faithfulness.md",
+      "sha256": "e414727914f0bf6250715cb4875866e1c189a83a99f5d59ed167b1a74c3b9981"
+    },
+    {
+      "name": "guidelines/part2_correctness.md",
+      "sha256": "187042c150a62f2648610b883f7145404136f5abacf2d580ce94839aa52c31d2"
+    },
+    {
+      "name": "docs/proposals/first-publication-benchmark.md",
+      "sha256": "6635f530cecf2d21e6a73be6f13367837031559a1c98c6fa3fb08952ab4652a8"
+    }
+  ],
   "runtime": {
     "runtime_under_test": false,
     "models": [
