@@ -59,12 +59,12 @@ The claims stay testable. OMRS reaches stated scores under stated conditions, an
 2. Deposit on OSF: the pre-registration as main file, this proposal, the protocol history and `plan.json`. The Part 2 protocol (C1, C2) is not in this deposit (owner decision, 2026-11-25). Record the link and the commit hash.
 3. Build and seal the 9 indexes per dataset. The rebuild gate G2 passes before any search writes output. Then run the 72 search setups on all questions (pre-registration section 14.2).
 4. Score half A only, apply the A3 rule and write `selection.json`.
-5. Time-stamp the A3 configuration hash by a file upload to the registered OSF project (O1, decided by the owner on 2026-11-14).
+5. Time-stamp the A3 configuration hash by publishing a file on Zenodo (O1, decided by the owner on 2026-11-14; moved from OSF to Zenodo by A20 on 2026-12-01).
 6. Only then score half B and start the answer stage. "Sealed" means the indexes only: half-B ranked lists exist on disk before step 5, but no half-B score is computed before it.
 7. Run Part 2 on half B, once per system.
 8. Run E1 if the budget allows. E1 is the first item to drop when the budget is short.
 
-After the freeze, every change is a dated, numbered deviation. The report lists each one with its reason, its time (before or after seeing the affected data) and its effect on each claim. Each deviation also goes into `plan.json` `amendments` and is uploaded to the OSF project (pre-registration section 20). Part 2 follows the same policy.
+After the freeze, every change is a dated, numbered deviation. The report lists each one with its reason, its time (before or after seeing the affected data) and its effect on each claim. Each deviation also goes into `plan.json` `amendments` and is published as a new version of the same Zenodo record (pre-registration section 20). Part 2 follows the same policy.
 
 The master flow `openspec/changes/rag-benchmark-readiness-flow` holds group 7 for Part 2 and E1.
 
@@ -151,7 +151,7 @@ A separate experiment with its own number, protocol, freeze and OSF deposit (own
 
 **Estimand.** The cost decision at master flow step 7.2a (rule 9) fixes which estimand applies, before any half-B score exists, and the estimand is never chosen after seeing results. The shared models are fixed in both cases, and OMRS is the A3 cell chosen on half A from the 72-setup search.
 
-- If the matched RAGFlow search runs: "selected OMRS against selected RAGFlow". The RAGFlow cell is chosen on half A by the same selection rule, and its configuration hash is time-stamped on OSF with the OMRS hash, before any half-B score exists. Default RAGFlow becomes a secondary, descriptive row.
+- If the matched RAGFlow search runs: "selected OMRS against selected RAGFlow". The RAGFlow cell is chosen on half A by the same selection rule, and its configuration hash is time-stamped on Zenodo with the OMRS hash, before any half-B score exists. Default RAGFlow becomes a secondary, descriptive row.
 - If the matched search does not run: "selected OMRS against default RAGFlow". RAGFlow runs at its defaults, except the settings shared or set for measurement below. The paper names this tuning gap wherever it states the C1 or C2 result.
 
 ### Why RAGFlow alone
@@ -171,7 +171,7 @@ The main comparison uses one OMRS setup chosen on half A of the Experiment 35 sp
 
 - Choose on the three core datasets pooled, and Legal RAG Bench takes no part in selection.
 - Setups within 0.01 of the best tie. Ties go to the cheaper setup in this order: reranker off, hybrid off, lowest index cost, then smaller chunk size. Index cost is the number of stored vector values (chunks times embedding dimension) summed over the three core datasets, known before any score.
-- The configuration hash is the SHA-256 of the canonical JSON of the selected cell's resolved settings plus the SHA-256 of `halves.json`. A file upload to the registered OSF project time-stamps it before any half-B score is computed (O1, decided by the owner on 2026-11-14).
+- The configuration hash is the SHA-256 of the canonical JSON of the selected cell's resolved settings plus the SHA-256 of `halves.json`. A file published on Zenodo time-stamps it (A20) before any half-B score is computed (O1, decided by the owner on 2026-11-14).
 
 A **defaults row** sits beside the main comparison: OMRS shipped defaults against default RAGFlow. Both use the embedder chosen on half A and the same answer model, and OMRS keeps its own shipped retrieval settings. Default RAGFlow is one RAGFlow run: its defaults read from the pinned release, plus the shared parts (the embedder, and the reranker when the A3 cell has it on) and the two measurement settings (cut-off 0, depth 100) of rule 1. When the matched search does not run, the RAGFlow side of the main row and of the defaults row is this same run, and the table shows its scores once. The row names the tuning gap, which is the part of any OMRS lead that comes from choosing a setup on half A. The defaults row is secondary, and it gets paired confidence intervals and no confirmatory claim.
 
@@ -191,7 +191,7 @@ Half B only: no selection step in Part 1 or Part 2 reads half B. Every RAGFlow s
 6. **Pin and disclose.** Pin the RAGFlow release and container digests. Record the full configuration, parser settings included. Send the configuration to the RAGFlow maintainers before the run and log every reply. Do not tune RAGFlow below its defaults, apart from the settings of rule 1.
 7. **Human labels.** Part 2 adds its own correctness labels and human-agreement sample, drawn from the answers of both systems, so judge agreement covers RAGFlow answers. L2 is the primary Part 2 labeller, so the OMRS authors' labels are the check, not the gate. System identity is hidden: both systems' answers are shuffled into one list. Labellers follow a written Part 2 correctness guideline, with worked examples from outside every sample, fixed before the first label. They run in Part 2. The Experiment 35 label counts do not change.
 8. **Report.** Map every retrieved chunk to the dataset's unit ID. Give one table per dataset, separate from the Experiment 35 tables.
-9. **Matched RAGFlow search (conditional).** This is a retrieval-only RAGFlow search on half A (the same selection rule, 12 to 24 cells). Its exact cell list (the RAGFlow settings varied and their levels) is fixed after the OMRS half-A scores are known, because the shared embedder and reranker size come from them, and before any half-B score exists. It is recorded before the cost measurement at master flow step 7.2. It runs only if its projected pod cost, measured at master flow step 7.2, is at most $50. The decision and its cost figure are recorded at master flow step 7.2a, before any half-B score exists. The decision fixes the estimand (see "Estimand" above). If the search runs, the selected RAGFlow cell enters C1 and C2, its configuration hash is time-stamped on OSF with the OMRS hash before any half-B score exists, default RAGFlow becomes a secondary, descriptive row, and the search-cost figure shows a RAGFlow curve.
+9. **Matched RAGFlow search (conditional).** This is a retrieval-only RAGFlow search on half A (the same selection rule, 12 to 24 cells). Its exact cell list (the RAGFlow settings varied and their levels) is fixed after the OMRS half-A scores are known, because the shared embedder and reranker size come from them, and before any half-B score exists. It is recorded before the cost measurement at master flow step 7.2. It runs only if its projected pod cost, measured at master flow step 7.2, is at most $50. The decision and its cost figure are recorded at master flow step 7.2a, before any half-B score exists. The decision fixes the estimand (see "Estimand" above). If the search runs, the selected RAGFlow cell enters C1 and C2, its configuration hash is time-stamped on Zenodo with the OMRS hash before any half-B score exists, default RAGFlow becomes a secondary, descriptive row, and the search-cost figure shows a RAGFlow curve.
 10. **Missing outcomes.** Every half-B question stays in both systems' denominators. Retries follow the content-blind resend rule of Part 1 only. A RAGFlow timeout or error that remains scores 0 for C1 and gets an answer from empty evidence for C2. A list shorter than 10 units scores the missing ranks as not relevant. A document RAGFlow fails to parse stays in the corpus count and is reported with the questions it affects. A chunk that does not map to a dataset unit counts as not relevant and is counted. A sensitivity analysis uses the questions where both systems indexed every gold document. The pre-registration section 12 rules apply to both systems alike: an answer still missing after the resend rule, from either system, scores 0 for correctness. A question enters the C2 contrast only when both systems' Ragas rows are judged (complete pairs). Every exclusion is counted per system, and a sensitivity analysis scores unjudged rows 0 and keeps every question (pre-registration section 18).
 11. **Conflict of interest.** The authors built OMRS, and the paper states this. The safeguards are: the pre-registration and its deviation log; selection on half A only; Holm families fixed before the run; blind labels with L2 as primary labeller; the published RAGFlow settings table and maintainer correspondence; and release of every output, RAGFlow outputs included.
 
@@ -216,7 +216,7 @@ What this comparison can claim: with the shared models fixed, the measured diffe
 
 ### Pre-registration
 
-The Part 2 protocol (C1, C2) goes to its own OSF deposit at the Part 2 freeze (owner decision, 2026-11-25). That freeze comes after the Experiment 35 freeze and before any Experiment 35 half-B score exists. The A3 configuration hash is time-stamped on OSF before any half-B score is computed. After the freeze, Part 2 follows the deviation policy of pre-registration section 20.
+The Part 2 protocol (C1, C2) goes to its own OSF deposit at the Part 2 freeze (owner decision, 2026-11-25). That freeze comes after the Experiment 35 freeze and before any Experiment 35 half-B score exists. The A3 configuration hash is time-stamped on Zenodo before any half-B score is computed. After the freeze, Part 2 follows the deviation policy of pre-registration section 20.
 
 ### What the Part 2 protocol must hold before its freeze
 
@@ -226,7 +226,7 @@ Part 2 cannot freeze until these items exist. Each can be short in the protocol,
 2. C1 and C2 with nulls, decision rule, Holm family of 2 per core dataset and the 2-of-3 same-sign rule, as above.
 3. RAGFlow pin: release tag, container digest of every service (RAGFlow, search engine, database, object store, cache), DeepDoc model versions and API version.
 4. Settings table for both systems, three columns (shared and fixed, default kept, set for measurement). Rows cover chunk method and size, tokenizer, parser and layout model, every LLM-based parsing feature (off or stated), embedder, query instruction, reranker and its instruction, keyword and vector weights, similarity cut-off, search depth, page size and depth 100. Defaults are read from the pinned release.
-5. Tuning budget and estimand: the exact matched RAGFlow cell list (settings varied and their levels), fixed after the OMRS half-A scores are known and before the master flow step 7.2 cost measurement; the matched-search decision at master flow step 7.2a (rule 9), with its cost figure measured at step 7.2, recorded before any half-B score. The decision fixes the estimand: "selected OMRS against selected RAGFlow" if the search runs (the RAGFlow configuration hash time-stamped on OSF with the OMRS hash), else "selected OMRS against default RAGFlow".
+5. Tuning budget and estimand: the exact matched RAGFlow cell list (settings varied and their levels), fixed after the OMRS half-A scores are known and before the master flow step 7.2 cost measurement; the matched-search decision at master flow step 7.2a (rule 9), with its cost figure measured at step 7.2, recorded before any half-B score. The decision fixes the estimand: "selected OMRS against selected RAGFlow" if the search runs (the RAGFlow configuration hash time-stamped on Zenodo with the OMRS hash), else "selected OMRS against default RAGFlow".
 6. Model serving: RAGFlow calls the same llama.cpp router, build and GGUF files as OMRS, with an environment record and the live-server check before the first call.
 7. Evidence mapping: chunk to unit ID per dataset, the FinanceBench page rule, page gate and fallback, and the unmappable-chunk rule.
 8. Answer harness input: how a RAGFlow chunk becomes an evidence item (text, title, order), Qwen3 token counting for the 20,480-token budget, and truncation records.
@@ -238,7 +238,7 @@ Part 2 cannot freeze until these items exist. Each can be short in the protocol,
 14. Budget: Part 2 estimate and ceiling, and the drop order at the ceiling.
 15. Conflict-of-interest statement and safeguards (rule 11), a rerun kit for both systems on half B, and the maintainer correspondence log.
 16. Release table for RAGFlow configurations, outputs and maintainer replies.
-17. The A3 configuration hash definition and the OSF time-stamp before half B is scored.
+17. The A3 configuration hash definition and the Zenodo time-stamp before half B is scored.
 18. The search-cost figure estimator, with the RAGFlow curve if the matched search runs.
 19. Run record and environment record rules, as in Part 1, and the deviation policy.
 20. (Removed, owner decision 2026-11-26: no MDE table.) The intervals of C1 and C2 are read against plus and minus 0.02.
