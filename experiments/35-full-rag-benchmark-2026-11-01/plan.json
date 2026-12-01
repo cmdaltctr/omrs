@@ -505,11 +505,11 @@
   "frozen": [
     {
       "name": "preregistration.md",
-      "sha256": "75e7b63d5aec2bbf35391ca7eebde0ddd35899dfa4a65ba7e53c78e11f67b8c2"
+      "sha256": "659592a7b9d81ab316a943936735a255dd26a4a8a7924f1a6704da24101fbd9b"
     },
     {
       "name": "protocol.md",
-      "sha256": "6c38fa02eaee54f6d2f074b1adab8ebe22c48d8f7399654108a87de7a476f529"
+      "sha256": "139b02f4f936ab2b7b4692dfef998c706ccd4435bbb698699c3833b932783755"
     },
     {
       "name": "halves.json",
@@ -537,7 +537,7 @@
     },
     {
       "name": "docs/proposals/first-publication-benchmark.md",
-      "sha256": "3176d303b82646d36f89f19ef916a1322e2702008dadefca2d4cfd56d58abdc9"
+      "sha256": "e156acf28a9498c7ffb262d405421b91866fd19c6d8b0e4854744000b293d2fd"
     }
   ],
   "runtime": {
@@ -859,6 +859,13 @@
       "before_first_run": true,
       "summary": "Wording revision for readability in the operator's voice (owner decision, 2026-11-30), before the OSF deposit and before any measured run. preregistration.md, protocol.md and docs/proposals/first-publication-benchmark.md reworded (and the non-frozen experiment README.md and examples/README.md in the same way); apart from protocol.md section 0.23 and the A19 entries in the preregistration.md Date and History lines, every heading, table row, code block, inline code span, link target, number, bold label and the paragraph and list structure are unchanged (checked by script against freeze commit 12a629f0). The 17 sentences quoted by the label guidelines are unchanged, so the guidelines keep their hashes. No hypothesis, row, Holm family, test, threshold, seed, pass mark, budget, prompt or data change. Frozen hashes of the three files updated (re-freeze).",
       "where": "preregistration.md (section 1 and wording throughout); protocol.md (section 0.23 and wording throughout); docs/proposals/first-publication-benchmark.md; plan.json frozen"
+    },
+    {
+      "id": "A20",
+      "date": "2026-12-01",
+      "before_first_run": true,
+      "summary": "Time-stamps on Zenodo (owner decision, 2026-12-01), before the OSF registration was submitted and before any measured run. The OSF registration was made without an OSF project, because OSF no longer creates new projects, and a submitted registration takes no new files. So the A3 configuration hash (decision O1), the RAGFlow configuration hash with Part 2, and each later deviation are time-stamped by publishing a file on Zenodo; each deviation is a new version of the same Zenodo record. osf-timestamp.json, its three fields, osf35.py and the half-B guard are unchanged; uploaded_at holds the Zenodo publication time. No hypothesis, contrast row, Holm family, test, threshold, seed, pass mark, budget, prompt, data file or code path changes. Frozen hashes of the three revised files updated (re-freeze).",
+      "where": "preregistration.md (Date, History, section 14.2 step 4, section 18, section 20, freeze row, decision O1); protocol.md (header, section 0.24, run steps); docs/proposals/first-publication-benchmark.md; harness/osf35.py help text; plan.json frozen"
     }
   ]
 }

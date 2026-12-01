@@ -1,7 +1,7 @@
-"""OSF time-stamp record of Experiment 35 (review S8; pre-registration section 14.2 step 4).
+"""Time-stamp record of Experiment 35 (review S8; pre-registration section 14.2 step 4).
 
-Usage (on the Mac, after the configuration hash is uploaded to the registered
-OSF project)::
+Usage (on the Mac, after the file that holds the configuration hash is published
+on Zenodo; amendment A20 moved the upload from OSF, the module name is kept)::
 
     osf35.py record --out-dir OUT --uploaded-at 2026-12-01T10:00:00Z --file UPLOADED_FILE
 
@@ -38,8 +38,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     sub = parser.add_subparsers(dest="command", required=True)
     record = sub.add_parser("record")
     record.add_argument("--out-dir", type=Path, required=True, help="the run output folder")
-    record.add_argument("--uploaded-at", required=True, help="OSF upload time, ISO 8601")
-    record.add_argument("--file", type=Path, required=True, help="the file uploaded to OSF")
+    record.add_argument("--uploaded-at", required=True, help="Zenodo publication time, ISO 8601")
+    record.add_argument("--file", type=Path, required=True, help="the file published on Zenodo")
     args = parser.parse_args(argv)
     try:
         datetime.fromisoformat(args.uploaded_at)
