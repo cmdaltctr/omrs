@@ -495,7 +495,7 @@ After the freeze, every change is a dated, numbered deviation. The report lists 
 - Model labeller agreement per set beside the checker and judge agreements (section 11.3; descriptive).
 - A18 additions: classifier development rounds 1 and 2 in full (section 11.1); all-claims faithfulness beside the primary measure (section 11.1); the pooled H8 estimate beside both per-dataset estimates (section 9 point 7); the relevance audit tables (section 11.3).
 - Returned model ID and provider per hosted call, with the count of differences from the requested values.
-- AI assistance: the plan was drafted with AI agents; the paper says so.
+- AI assistance: the plan was drafted in consultation with AI agents; the paper says so.
 
 ## 22. Limitations
 
