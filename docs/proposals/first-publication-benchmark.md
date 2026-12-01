@@ -314,7 +314,7 @@ The journal's own author guide covers ORCID, CRediT, the funding wording, confli
 4. Archive code and outputs on Zenodo with a DOI. Keep each dataset's derived files in their own archive with their own licence.
 5. Before the repository or a release goes public, remove names and home-folder paths.
 6. Report compute in one table (pre-registration section 21): GPU type, pod hours per stage including every pre-freeze pod (test pod, GPU timing, smoke runs), hosted tokens and cost per role, an energy estimate (GPU hours times board power), `resent_calls`, error rows per stage and role, and every `out_of_credit` stop (Strubell et al. 2019; Lacoste et al. 2019). Part 2 and E1 add their own rows.
-7. State the conflict of interest (the authors built OMRS) and the AI assistance used to draft the plan.
+7. State the conflict of interest (the authors built OMRS) and that the plan was drafted in consultation with AI agents.
 
 ## Risks
 

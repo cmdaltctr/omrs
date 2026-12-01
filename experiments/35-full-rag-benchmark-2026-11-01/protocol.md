@@ -497,7 +497,8 @@ This amendment is an owner decision of 2026-12-01, made before the OSF registrat
 1. **Why.** The OSF registration was made without an OSF project, because OSF no longer creates new projects. A submitted registration takes no new files. So the half-way time-stamp (decision O1) and the deviation uploads (pre-registration section 20) cannot go to "the registered OSF project".
 2. **What changes.** The A3 configuration hash, and with Part 2 the selected RAGFlow configuration hash, are time-stamped by publishing a file that holds them on Zenodo. Zenodo's publication time is the time-stamp, and the record has a DOI. Each later deviation is published as a new version of the same Zenodo record. The record file `<out>/osf-timestamp.json`, its three fields, `osf35.py` and the half-B guard are unchanged; `uploaded_at` holds the Zenodo publication time.
 3. **What stays.** No hypothesis, contrast row, Holm family, test, threshold, seed, pass mark, budget, prompt, data file or code path changes. The OSF registration still holds the frozen design. Earlier rows in this file that name OSF for the time-stamp (sections 0.13, 0.14 and 0.19) are history; pre-registration section 14.2 step 4, section 20 and decision O1 hold the live rule.
-4. **Re-freeze.** The `plan.json` `frozen` hashes of `preregistration.md`, `protocol.md` and `docs/proposals/first-publication-benchmark.md` were updated. `git diff 3353d9a9 -- <file>` shows every change.
+4. **AI-assistance wording (owner, 2026-12-01, same amendment).** The disclosure in pre-registration section 21 and in the proposal now says that the plan was drafted in consultation with AI agents. The earlier wording ("drafted with AI agents") did not state the owner's role correctly. No rule changes.
+5. **Re-freeze.** The `plan.json` `frozen` hashes of `preregistration.md`, `protocol.md` and `docs/proposals/first-publication-benchmark.md` were updated. `git diff 3353d9a9 -- <file>` shows every change.
 
 ## 1. Question
 
