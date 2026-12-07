@@ -375,3 +375,14 @@ def test_a_resume_keeps_the_background_files(tmp_path: Path) -> None:
     _run(tmp_path, OWN + 'own touch "$OUT_DIR/h.txt"\n', RESUME="1")
     assert _members(_stage_out(tmp_path) / "01-ok.tgz") == set()
     assert _members(_stage_out(tmp_path) / "02-own.tgz") == {"smoke-out/h.txt"}
+
+
+def test_resume_passes_resume_flag_to_unfinished_single_runner_stage(tmp_path: Path) -> None:
+    stage = "ingest run_arms.py --dataset freshstack --index e8b-c512 --stage ingest\n"
+    result, _ = _run(tmp_path, stage, RESUME="1", STUB_RUNNER_CODES="6 0")
+    assert result.returncode == 0, result.stdout + result.stderr
+    calls = _lines(tmp_path / "runner.log")
+    assert calls == [
+        "--resume --dataset freshstack --index e8b-c512 --stage ingest",
+        "--resume --dataset freshstack --index e8b-c512 --stage ingest",
+    ]

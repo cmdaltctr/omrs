@@ -2,11 +2,11 @@
 
 ## 1. Status and governing rule
 
-- **Date**: 2026-12-01 (amendments A1 to A20; first written 2026-11-14 at A5; the owner confirmed A14 on 2026-11-27 with A18; A19 on 2026-11-30 revised the wording only; A20 on 2026-12-01 moved the time-stamp uploads from OSF to Zenodo). This file was written before the freeze, and no measured run has started.
+- **Date**: 2026-12-07 (amendments A1 to A21; first written 2026-11-14 at A5; the owner confirmed A14 on 2026-11-27 with A18; A19 on 2026-11-30 revised the wording only; A20 on 2026-12-01 moved the time-stamp uploads from OSF to Zenodo; A21 on 2026-12-07 clarified the operational-commit boundary of section 20). This file was written before the freeze, and no measured run has started.
 - **This file governs Experiment 35.** It holds the live design only, with no history. Where it and any other file disagree (`protocol.md`, `plan.json`, the OpenSpec changes, the proposal), this file wins. It is the main file of the OSF deposit.
 - **The proposal** `docs/proposals/first-publication-benchmark.md` stays the master plan for scope, order of work, Part 2 (RAGFlow) and E1 (EnterpriseRAG-Bench). Its Experiment 35 design facts must match this file.
 - **Part 2 and E1.** Section 18 wins over the proposal for the points it fixes: the OMRS setup and its hash, the halves, the shared parts, the measurement settings, the C1 and C2 measures and tests, and the Part 2 missing-outcome rules. The proposal governs every other Part 2 and E1 fact until the Part 2 protocol is frozen, and after that the Part 2 protocol governs them. Part 2 is frozen later than Experiment 35, with its own OSF deposit (section 18).
-- **History**: `protocol.md` sections 0.1 to 0.24 (amendments A1 to A20) and sections 1 to 7 hold earlier plans and their reasons, and they are not live design.
+- **History**: `protocol.md` sections 0.1 to 0.25 (amendments A1 to A21) and sections 1 to 7 hold earlier plans and their reasons, and they are not live design.
 - **Study type**: confirmatory benchmark, purpose `publication`. The OSF data category (OSF Prereg form) is registration before analysis of the outcome data. Some outcome data exist before the freeze (smoke and test-pod answers), and section 5 lists every earlier look at the data.
 - **Task pointers.** "RDY task n" is task n of the OpenSpec change `exp35-main-run-readiness`. "C35 task n" is task n of `experiment-35-full-document-rag-benchmark`. "FLOW step n" is step n of `rag-benchmark-readiness-flow`.
 
@@ -375,7 +375,7 @@ The word "sealed" applies to indexes only. Half B is held out from every selecti
 | Pre-freeze refusal regular expression | Case-insensitive pattern `PREFREEZE_REGEX` in `refusals35.py`, copied unchanged from `ABSTAIN` in the saved FreshStack smoke rerun analysis script `fs-rerun/fs_analyse.py`. SHA-256 of the pattern text (UTF-8, no flags): `bef29bae784ac594786b0df0c283ac0d66c21a4d4e4fb9febfcbaa0eb81f31fa`, checked against both files on 2026-11-17. It sets the classifier-gate strata and the baseline only | Recorded; P13 checks it again |
 | GPU type, image digest, driver, CUDA | RTX 4090 only, secure cloud, host CUDA 13.0 or newer (amendment A12, 2026-11-26; RDY task 9.3). Image `runpod/base@sha256:4525a854553d6f3e17e705fd91bb58a80f9a53762210188920dee1b781981020`, tag `runpod/base:1.6.0-cuda1281-ubuntu2404` (recorded 2026-11-23, RDY task 9.1) | Environment record per pod; image in `plan.json` `pins.environment.image` and `protocol.md` section 7; GPU choice in `plan.json` amendment A12 |
 | Seeds | One seed per use (table below) | This file; `plan.json` `seed` holds 20261101; `plan.json` `seeds` holds one key per seed |
-| Freeze commit and OSF link | Frozen 2026-11-30 (Gate G7), re-frozen 2026-12-01 (A20); OSF link recorded in follow-up commit before first measured run (task 4B.6) | `plan.json` `frozen` |
+| Freeze commit and OSF link | Frozen 2026-11-30 (Gate G7), re-frozen 2026-12-01 (A20) and 2026-12-07 (A21); OSF link recorded in follow-up commit before first measured run (task 4B.6) | `plan.json` `frozen` |
 
 **Pins update, 2026-11-24 (pre-freeze).** The rows for the rerankers, query instruction, reranker instruction, hybrid settings (with the BM25 decision) and prompt hashes now point to their `plan.json` values. The tokenizer revision and the GLM-5.3 settings are now in `plan.json` (P10). `plan.json` `seeds` now names the seeds 20261112, 20261113, 20261115 and 20261116 that the code uses. The BM25 calibration seed is now 20261139, because the calibration used the retired seed 20261124 by mistake. Its rerun with 20261139 gave identical means (`protocol.md` BM25 amendment). No value of a hypothesis, test, gate or budget changed.
 
@@ -481,7 +481,7 @@ Experiment 35 fixes the points below, and on these points this section wins over
 
 ## 20. Deviation policy
 
-After the freeze, every change is a dated, numbered deviation. The report lists each one with its reason, its time (before or after seeing the affected data) and its effect on each claim. Each deviation is also added to `plan.json` `amendments` and published as a new version of the same Zenodo record. A run on another llama.cpp build needs a deviation first.
+After the freeze, every change to the study design, OMRS code (`src/omrs/`), evaluation harness (`run_arms.py`, `harness/`, `analysis/`), models, prompts, seeds, datasets, or label guidelines is a dated, numbered deviation. The report lists each one with its reason, its time (before or after seeing the affected data) and its effect on each claim. Each deviation is also added to `plan.json` `amendments` and published as a new version of the same Zenodo record. A run on another llama.cpp build needs a deviation first. Operational commits that change no registered gate, measurement, setup, or study input and touch none of those study components (such as watcher or notification scripts, shutdown guards, documentation, or recording the OSF link) are not study deviations. Any stage-command edit that changes a registered gate (section 15), dataset, setup, or measurement still requires a deviation entry. All operational commits remain in public git history, and each run record logs the exact commit SHA run.
 
 ## 21. Reporting
 

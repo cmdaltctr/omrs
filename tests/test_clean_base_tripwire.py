@@ -576,7 +576,10 @@ _CHROMA_DISTS = ("chromadb", "llama-index-vector-stores-chroma")
 # _join_scores, +1 in _correct, +1 in new test_experiment35_judges, +1 in _select, +2 in
 # _layout (canonical loader and Option C layout), and -5 in _claimkinds (-6 dead legacy
 # claimkinds_stage tests removed, +1 absence test added).
-_BASE_EXECUTED = 14560
+# +49 (2026-12-07, PR 247 Exp 35 Phase 1 launch scripts, shutdown guards, Telegram wrapper):
+# +41 in test_main_phase1_stages.py, +6 in test_watch_notify35.py, +1 in
+# test_pod_test_session_script.py, +1 in test_pod_stage_tarballs.py.
+_BASE_EXECUTED = 14609
 # Re-baselined check-embedding-stamp-before-dimension (2026-10-18): 10 new cases
 # (store stamp-first tests and graph embed-step tests). Measured in two clean
 # venvs: 5741 with the web extra, 5091 without; the web extra still adds 650.

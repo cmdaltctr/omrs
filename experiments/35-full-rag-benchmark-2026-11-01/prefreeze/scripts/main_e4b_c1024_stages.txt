@@ -1,0 +1,88 @@
+# Experiment 35 Phase 1 main run for index e4b-c1024 (all 4 datasets, 8 search setups each).
+# Run via: mac_watch35.py --stages main_e4b_c1024_stages.txt (auto-includes Legal, 24h cap).
+# Confirmatory mode: no --prefreeze, --limit, --corpus-sample or --qids.
+# One run_arms.py call per stage so pod_test_session.sh retries exit 4/5/6 with --resume.
+# One ingest stage per dataset keeps every R2 stage tarball under Cloudflare's 5 GiB limit.
+
+SWEEP_GGUF_DIR=/root/gguf
+
+# 1. Setup, context check and GPU log. Setup and context stop the chain on failure.
+!setup@60m bash prefreeze/scripts/pod_setup35.sh --commit "$COMMIT" --inputs $WORK/inputs --passages-dir $WORK/passages --ragas-venv $WORK/ragas-venv --ref-venv /root/exp35-ref-venv
+!context@5m uv run --no-sync python harness/context35.py > "$OUT_DIR/context35.json"
+gpulog@1m nohup nvidia-smi --query-gpu=timestamp,memory.used,memory.total,utilization.gpu --format=csv -lms 1000 > "$OUT_DIR/gpu.csv" 2>&1 & echo $! >> "$BACKGROUND_PIDS"
+
+# 2. Build and seal e4b-c1024 across all 4 datasets into "$OUT_DIR/main".
+ingest-fb@60m uv run --no-sync python run_arms.py --dataset financebench --index e4b-c1024 --stage ingest --out-dir "$OUT_DIR/main" --local-dir /root/exp35-local
+seal-fb@10m uv run --no-sync python run_arms.py --dataset financebench --index e4b-c1024 --stage seal --out-dir "$OUT_DIR/main" --local-dir /root/exp35-local
+ingest-legal@60m uv run --no-sync python run_arms.py --dataset legal --index e4b-c1024 --stage ingest --passages-dir $WORK/passages --out-dir "$OUT_DIR/main" --local-dir /root/exp35-local
+seal-legal@10m uv run --no-sync python run_arms.py --dataset legal --index e4b-c1024 --stage seal --passages-dir $WORK/passages --out-dir "$OUT_DIR/main" --local-dir /root/exp35-local
+ingest-bio@2h uv run --no-sync python run_arms.py --dataset bioasq --index e4b-c1024 --stage ingest --passages-dir $WORK/passages --out-dir "$OUT_DIR/main" --local-dir /root/exp35-local
+seal-bio@15m uv run --no-sync python run_arms.py --dataset bioasq --index e4b-c1024 --stage seal --passages-dir $WORK/passages --out-dir "$OUT_DIR/main" --local-dir /root/exp35-local
+ingest-fs@8h uv run --no-sync python run_arms.py --dataset freshstack --index e4b-c1024 --stage ingest --passages-dir $WORK/passages --out-dir "$OUT_DIR/main" --local-dir /root/exp35-local
+seal-fs@20m uv run --no-sync python run_arms.py --dataset freshstack --index e4b-c1024 --stage seal --passages-dir $WORK/passages --out-dir "$OUT_DIR/main" --local-dir /root/exp35-local
+
+# 3. G2 rebuild gate (pre-registration section 15): rebuild e4b-c1024 into "$OUT_DIR/rb".
+g2-ingest-fb@60m uv run --no-sync python run_arms.py --dataset financebench --index e4b-c1024 --stage ingest --out-dir "$OUT_DIR/rb" --local-dir /root/exp35-local
+g2-seal-fb@10m uv run --no-sync python run_arms.py --dataset financebench --index e4b-c1024 --stage seal --out-dir "$OUT_DIR/rb" --local-dir /root/exp35-local
+g2-ingest-legal@60m uv run --no-sync python run_arms.py --dataset legal --index e4b-c1024 --stage ingest --passages-dir $WORK/passages --out-dir "$OUT_DIR/rb" --local-dir /root/exp35-local
+g2-seal-legal@10m uv run --no-sync python run_arms.py --dataset legal --index e4b-c1024 --stage seal --passages-dir $WORK/passages --out-dir "$OUT_DIR/rb" --local-dir /root/exp35-local
+g2-ingest-bio@2h uv run --no-sync python run_arms.py --dataset bioasq --index e4b-c1024 --stage ingest --passages-dir $WORK/passages --out-dir "$OUT_DIR/rb" --local-dir /root/exp35-local
+g2-seal-bio@15m uv run --no-sync python run_arms.py --dataset bioasq --index e4b-c1024 --stage seal --passages-dir $WORK/passages --out-dir "$OUT_DIR/rb" --local-dir /root/exp35-local
+g2-ingest-fs@8h uv run --no-sync python run_arms.py --dataset freshstack --index e4b-c1024 --stage ingest --passages-dir $WORK/passages --out-dir "$OUT_DIR/rb" --local-dir /root/exp35-local
+g2-seal-fs@20m uv run --no-sync python run_arms.py --dataset freshstack --index e4b-c1024 --stage seal --passages-dir $WORK/passages --out-dir "$OUT_DIR/rb" --local-dir /root/exp35-local
+
+# 4. G2 rebuild comparison on full frozen question counts (no --prefreeze).
+g2-chk-fb@20m uv run --no-sync python run_arms.py --dataset financebench --setup e4b-c1024-roff-hoff --stage search --index-from "$OUT_DIR/main" --out-dir "$OUT_DIR/chk" --local-dir /root/exp35-local
+g2-rbs-fb@20m uv run --no-sync python run_arms.py --dataset financebench --setup e4b-c1024-roff-hoff --stage search --index-from "$OUT_DIR/rb" --out-dir "$OUT_DIR/rbs" --local-dir /root/exp35-local
+!g2-cmp-fb@5m uv run --no-sync python harness/rebuild35.py --a "$OUT_DIR/chk/financebench/search/e4b-c1024-roff-hoff/run1/search.jsonl" --b "$OUT_DIR/rbs/financebench/search/e4b-c1024-roff-hoff/run1/search.jsonl" --out-dir "$OUT_DIR/main" --dataset financebench
+g2-chk-legal@20m uv run --no-sync python run_arms.py --dataset legal --setup e4b-c1024-roff-hoff --stage search --passages-dir $WORK/passages --index-from "$OUT_DIR/main" --out-dir "$OUT_DIR/chk" --local-dir /root/exp35-local
+g2-rbs-legal@20m uv run --no-sync python run_arms.py --dataset legal --setup e4b-c1024-roff-hoff --stage search --passages-dir $WORK/passages --index-from "$OUT_DIR/rb" --out-dir "$OUT_DIR/rbs" --local-dir /root/exp35-local
+!g2-cmp-legal@5m uv run --no-sync python harness/rebuild35.py --a "$OUT_DIR/chk/legal/search/e4b-c1024-roff-hoff/run1/search.jsonl" --b "$OUT_DIR/rbs/legal/search/e4b-c1024-roff-hoff/run1/search.jsonl" --out-dir "$OUT_DIR/main" --dataset legal
+g2-chk-bio@45m uv run --no-sync python run_arms.py --dataset bioasq --setup e4b-c1024-roff-hoff --stage search --passages-dir $WORK/passages --index-from "$OUT_DIR/main" --out-dir "$OUT_DIR/chk" --local-dir /root/exp35-local
+g2-rbs-bio@45m uv run --no-sync python run_arms.py --dataset bioasq --setup e4b-c1024-roff-hoff --stage search --passages-dir $WORK/passages --index-from "$OUT_DIR/rb" --out-dir "$OUT_DIR/rbs" --local-dir /root/exp35-local
+!g2-cmp-bio@5m uv run --no-sync python harness/rebuild35.py --a "$OUT_DIR/chk/bioasq/search/e4b-c1024-roff-hoff/run1/search.jsonl" --b "$OUT_DIR/rbs/bioasq/search/e4b-c1024-roff-hoff/run1/search.jsonl" --out-dir "$OUT_DIR/main" --dataset bioasq
+g2-chk-fs@30m uv run --no-sync python run_arms.py --dataset freshstack --setup e4b-c1024-roff-hoff --stage search --passages-dir $WORK/passages --index-from "$OUT_DIR/main" --out-dir "$OUT_DIR/chk" --local-dir /root/exp35-local
+g2-rbs-fs@30m uv run --no-sync python run_arms.py --dataset freshstack --setup e4b-c1024-roff-hoff --stage search --passages-dir $WORK/passages --index-from "$OUT_DIR/rb" --out-dir "$OUT_DIR/rbs" --local-dir /root/exp35-local
+!g2-cmp-fs@5m uv run --no-sync python harness/rebuild35.py --a "$OUT_DIR/chk/freshstack/search/e4b-c1024-roff-hoff/run1/search.jsonl" --b "$OUT_DIR/rbs/freshstack/search/e4b-c1024-roff-hoff/run1/search.jsonl" --out-dir "$OUT_DIR/main" --dataset freshstack
+
+# 5. Search all 8 setups of e4b-c1024 across all 4 datasets (32 stages).
+search-fb-roff-hoff@20m uv run --no-sync python run_arms.py --dataset financebench --setup e4b-c1024-roff-hoff --stage search --out-dir "$OUT_DIR/main" --local-dir /root/exp35-local
+search-fb-roff-hon@20m uv run --no-sync python run_arms.py --dataset financebench --setup e4b-c1024-roff-hon --stage search --out-dir "$OUT_DIR/main" --local-dir /root/exp35-local
+search-fb-r06b-hoff@20m uv run --no-sync python run_arms.py --dataset financebench --setup e4b-c1024-r0.6b-hoff --stage search --out-dir "$OUT_DIR/main" --local-dir /root/exp35-local
+search-fb-r06b-hon@20m uv run --no-sync python run_arms.py --dataset financebench --setup e4b-c1024-r0.6b-hon --stage search --out-dir "$OUT_DIR/main" --local-dir /root/exp35-local
+search-fb-r4b-hoff@20m uv run --no-sync python run_arms.py --dataset financebench --setup e4b-c1024-r4b-hoff --stage search --out-dir "$OUT_DIR/main" --local-dir /root/exp35-local
+search-fb-r4b-hon@20m uv run --no-sync python run_arms.py --dataset financebench --setup e4b-c1024-r4b-hon --stage search --out-dir "$OUT_DIR/main" --local-dir /root/exp35-local
+search-fb-r8b-hoff@20m uv run --no-sync python run_arms.py --dataset financebench --setup e4b-c1024-r8b-hoff --stage search --out-dir "$OUT_DIR/main" --local-dir /root/exp35-local
+search-fb-r8b-hon@20m uv run --no-sync python run_arms.py --dataset financebench --setup e4b-c1024-r8b-hon --stage search --out-dir "$OUT_DIR/main" --local-dir /root/exp35-local
+search-legal-roff-hoff@20m uv run --no-sync python run_arms.py --dataset legal --setup e4b-c1024-roff-hoff --stage search --passages-dir $WORK/passages --out-dir "$OUT_DIR/main" --local-dir /root/exp35-local
+search-legal-roff-hon@20m uv run --no-sync python run_arms.py --dataset legal --setup e4b-c1024-roff-hon --stage search --passages-dir $WORK/passages --out-dir "$OUT_DIR/main" --local-dir /root/exp35-local
+search-legal-r06b-hoff@20m uv run --no-sync python run_arms.py --dataset legal --setup e4b-c1024-r0.6b-hoff --stage search --passages-dir $WORK/passages --out-dir "$OUT_DIR/main" --local-dir /root/exp35-local
+search-legal-r06b-hon@20m uv run --no-sync python run_arms.py --dataset legal --setup e4b-c1024-r0.6b-hon --stage search --passages-dir $WORK/passages --out-dir "$OUT_DIR/main" --local-dir /root/exp35-local
+search-legal-r4b-hoff@20m uv run --no-sync python run_arms.py --dataset legal --setup e4b-c1024-r4b-hoff --stage search --passages-dir $WORK/passages --out-dir "$OUT_DIR/main" --local-dir /root/exp35-local
+search-legal-r4b-hon@20m uv run --no-sync python run_arms.py --dataset legal --setup e4b-c1024-r4b-hon --stage search --passages-dir $WORK/passages --out-dir "$OUT_DIR/main" --local-dir /root/exp35-local
+search-legal-r8b-hoff@20m uv run --no-sync python run_arms.py --dataset legal --setup e4b-c1024-r8b-hoff --stage search --passages-dir $WORK/passages --out-dir "$OUT_DIR/main" --local-dir /root/exp35-local
+search-legal-r8b-hon@20m uv run --no-sync python run_arms.py --dataset legal --setup e4b-c1024-r8b-hon --stage search --passages-dir $WORK/passages --out-dir "$OUT_DIR/main" --local-dir /root/exp35-local
+search-bio-roff-hoff@45m uv run --no-sync python run_arms.py --dataset bioasq --setup e4b-c1024-roff-hoff --stage search --passages-dir $WORK/passages --out-dir "$OUT_DIR/main" --local-dir /root/exp35-local
+search-bio-roff-hon@45m uv run --no-sync python run_arms.py --dataset bioasq --setup e4b-c1024-roff-hon --stage search --passages-dir $WORK/passages --out-dir "$OUT_DIR/main" --local-dir /root/exp35-local
+search-bio-r06b-hoff@45m uv run --no-sync python run_arms.py --dataset bioasq --setup e4b-c1024-r0.6b-hoff --stage search --passages-dir $WORK/passages --out-dir "$OUT_DIR/main" --local-dir /root/exp35-local
+search-bio-r06b-hon@45m uv run --no-sync python run_arms.py --dataset bioasq --setup e4b-c1024-r0.6b-hon --stage search --passages-dir $WORK/passages --out-dir "$OUT_DIR/main" --local-dir /root/exp35-local
+search-bio-r4b-hoff@45m uv run --no-sync python run_arms.py --dataset bioasq --setup e4b-c1024-r4b-hoff --stage search --passages-dir $WORK/passages --out-dir "$OUT_DIR/main" --local-dir /root/exp35-local
+search-bio-r4b-hon@45m uv run --no-sync python run_arms.py --dataset bioasq --setup e4b-c1024-r4b-hon --stage search --passages-dir $WORK/passages --out-dir "$OUT_DIR/main" --local-dir /root/exp35-local
+search-bio-r8b-hoff@45m uv run --no-sync python run_arms.py --dataset bioasq --setup e4b-c1024-r8b-hoff --stage search --passages-dir $WORK/passages --out-dir "$OUT_DIR/main" --local-dir /root/exp35-local
+search-bio-r8b-hon@45m uv run --no-sync python run_arms.py --dataset bioasq --setup e4b-c1024-r8b-hon --stage search --passages-dir $WORK/passages --out-dir "$OUT_DIR/main" --local-dir /root/exp35-local
+search-fs-roff-hoff@30m uv run --no-sync python run_arms.py --dataset freshstack --setup e4b-c1024-roff-hoff --stage search --passages-dir $WORK/passages --out-dir "$OUT_DIR/main" --local-dir /root/exp35-local
+search-fs-roff-hon@30m uv run --no-sync python run_arms.py --dataset freshstack --setup e4b-c1024-roff-hon --stage search --passages-dir $WORK/passages --out-dir "$OUT_DIR/main" --local-dir /root/exp35-local
+search-fs-r06b-hoff@30m uv run --no-sync python run_arms.py --dataset freshstack --setup e4b-c1024-r0.6b-hoff --stage search --passages-dir $WORK/passages --out-dir "$OUT_DIR/main" --local-dir /root/exp35-local
+search-fs-r06b-hon@30m uv run --no-sync python run_arms.py --dataset freshstack --setup e4b-c1024-r0.6b-hon --stage search --passages-dir $WORK/passages --out-dir "$OUT_DIR/main" --local-dir /root/exp35-local
+search-fs-r4b-hoff@30m uv run --no-sync python run_arms.py --dataset freshstack --setup e4b-c1024-r4b-hoff --stage search --passages-dir $WORK/passages --out-dir "$OUT_DIR/main" --local-dir /root/exp35-local
+search-fs-r4b-hon@30m uv run --no-sync python run_arms.py --dataset freshstack --setup e4b-c1024-r4b-hon --stage search --passages-dir $WORK/passages --out-dir "$OUT_DIR/main" --local-dir /root/exp35-local
+search-fs-r8b-hoff@30m uv run --no-sync python run_arms.py --dataset freshstack --setup e4b-c1024-r8b-hoff --stage search --passages-dir $WORK/passages --out-dir "$OUT_DIR/main" --local-dir /root/exp35-local
+search-fs-r8b-hon@30m uv run --no-sync python run_arms.py --dataset freshstack --setup e4b-c1024-r8b-hon --stage search --passages-dir $WORK/passages --out-dir "$OUT_DIR/main" --local-dir /root/exp35-local
+
+# 6. Read-only verification checks and router logs.
+check-tokenizer@5m uv run --no-sync python prefreeze/checks/verify35.py expect "$OUT_DIR/*/*/e4b-c1024/index-fingerprint.json" --count 8 tokenizer.sha256=83cdf8c3a34f68862319cb1810ee7b1e2c0a44e0864ae930194ddb76bb7feb8d tokenizer.revision=5cf2132abc99cad020ac570b19d031efec650f2b
+check-fb-seal@5m uv run --no-sync python prefreeze/checks/verify35.py expect "$OUT_DIR/*/financebench/e4b-c1024/index-fingerprint.json" --count 2 unpaged_chunks=0
+check-rebuild@5m uv run --no-sync python prefreeze/checks/verify35.py expect "$OUT_DIR/main/*/rebuild.json" --count 4 ok=true setup=e4b-c1024-roff-hoff 'mismatches=[]' 'incomplete=[]'
+check-search@5m uv run --no-sync python prefreeze/checks/verify35.py expect "$OUT_DIR/main/*/search/e4b-c1024-r*-h*/run1/search-summary.json" --count 32 'closed_missing=[]'
+check-search-done@5m uv run --no-sync python prefreeze/checks/verify35.py expect "$OUT_DIR/main/*/search/e4b-c1024-r*-h*/run1/.done-search.json" --count 32 'closed_missing=[]'
+collect@5m mkdir -p "$OUT_DIR/router-logs" && cd /root/exp35-local && find . -name server.log -print0 | tar --null -T - -cf - | tar -xmf - -C "$OUT_DIR/router-logs"

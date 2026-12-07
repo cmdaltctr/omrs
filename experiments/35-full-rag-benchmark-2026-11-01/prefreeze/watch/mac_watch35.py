@@ -322,17 +322,15 @@ def pull(pod: Pod, folder: Path) -> str:
 
 def end_session(
     pod: Pod, w: Watch, reason: str, folder: Path, stages: watch_stages35.StagePull, keep: bool
-) -> tuple[str, str, str]:
-    """Pull and write PULLED; return the verdicts. ``pending``: run() finishes the pod stop."""
+) -> tuple[str, str]:
+    """Stop and pull outputs; return ``(outputs, stop)``. run() writes PULLED after checks."""
     stop_chain(pod, reason, session=SESSION, tarball=TARBALL, say=say, now=now, pause=pause)
     if reason == "stop-line" and w.alive and not w.done:
         say(f"STOP: line seen; waiting up to {SETTLE_S // 60} min for {DONE}")
         wait_for(pod, w, lambda: w.done or not w.alive, SETTLE_S, POLL_S)
     stages.pull_new()  # the last stage may have ended since the last poll
     outputs = pull(pod, folder)
-    marker = "written" if pod.ok(f"printf '%s\\n' {outputs} > {PULLED}") else "not-written"
-    say(f"{PULLED}: {marker} ({outputs})")
-    return outputs, marker, "pending" if (w.done or keep) else "not-expected"
+    return outputs, "pending" if (w.done or keep) else "not-expected"
 
 
 def dry_run(args: argparse.Namespace, plan: Plan, problems: list[str]) -> int:
@@ -346,7 +344,7 @@ def dry_run(args: argparse.Namespace, plan: Plan, problems: list[str]) -> int:
         *watch_offsite35.dry_lines(plan),
     ]:
         say(f"  {line}")
-    say(f"step 2: build {plan.folder / 'inputs' / INPUTS_TGZ} from {plan.root} (no Legal, D1):")
+    say(f"step 2: build {plan.folder}/inputs/{INPUTS_TGZ} from {plan.root} ({plan.input_note}):")
     sizes = {r: (plan.root / r).stat().st_size for r in plan.rels if not unsafe(r, plan.root)}
     for rel in plan.rels:
         say(f"  {sizes.get(rel, 0):>12,}  {rel}")
@@ -396,7 +394,7 @@ def run(args: argparse.Namespace) -> int:
         for name in watch_stages35.aside(plan.folder):
             say(f"  moved aside: {name}")
     else:
-        say(f"steps 1 and 2: create {plan.folder}; build the inputs tarball (no Legal, D1)")
+        say(f"steps 1 and 2: create {plan.folder}; build the inputs tarball ({plan.input_note})")
         plan.folder.mkdir(parents=True)
     (plan.folder / "watcher.pid").write_text(f"{os.getpid()}\n", encoding="utf-8")
     _stop[:] = [plan.folder / watch_modes35.STOP_FILE]
@@ -408,15 +406,17 @@ def run(args: argparse.Namespace) -> int:
     pod = Pod(*found, plan.key)
     if failed := setup(pod, plan, shas):
         return EXIT[failed]
-    say(f"step 6: watching {LOG} every {POLL_S} s (cap {args.wall_cap_h:g} h)")
+    say(f"step 6: watching {LOG} every {POLL_S} s (cap {plan.wall_cap_h:g} h)")
     w, stages = Watch(), watch_stages35.StagePull(pod, WORK, plan.folder / "stage-out", say)
-    reason = watch(pod, w, args.wall_cap_h * 3600, start, stages)
+    reason = watch(pod, w, plan.wall_cap_h * 3600, start, stages)
     signal.pthread_sigmask(signal.SIG_BLOCK, _SIGNALS)  # no signal may cut the pull short
     if reason == "detached":  # a signal without STOP: leave the chain running
         return watch_modes35.detach(args, plan, stages, say, _hold, EXIT["detached"])
-    outputs, marker, stop = end_session(pod, w, reason, plan.folder, stages, plan.keep)
+    outputs, stop = end_session(pod, w, reason, plan.folder, stages, plan.keep)
     say(stages.summary())
-    if outputs != "ok":  # the final outputs may exist only on the pod
+    marker = "not-written"
+    if outputs != "ok":  # write negative PULLED before R2 checks so STOP_GRACE_MIN cannot expire
+        marker = watch_stages35.write_pulled(pod, PULLED, outputs, say)
         _hold.append(
             f"the final outputs were not pulled ({outputs}): the pod may hold the only copy"
         )
@@ -426,6 +426,9 @@ def run(args: argparse.Namespace) -> int:
         _hold.append(f"{', '.join(lost)} exist only on the pod, in {STAGE_OUT}, and were not "
                      "pulled. Do not delete the pod yet: copy them with scp, or run again with "
                      "--resume (same arguments) to retry the pull")  # fmt: skip
+    if outputs == "ok":
+        verdict = watch_stages35.pulled_verdict(outputs, hold, lost)
+        marker = watch_stages35.write_pulled(pod, PULLED, verdict, say)
     if stop == "pending":  # every hold is known now: the Mac stops the pod after a clean end
         wait = lambda met, limit, step: wait_for(pod, w, met, limit, step)  # noqa: E731
         clean = reason == "done" and outputs == "ok" and not _hold
@@ -464,7 +467,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--stages", default=STAGES, help="stages file in prefreeze/scripts/")
     parser.add_argument("--extra-input", type=Path, help=f"one more file for {INPUTS}")
     parser.add_argument("--repo-url", help="default: the origin URL of this checkout")
-    parser.add_argument("--wall-cap-h", type=float, default=15.5)
+    parser.add_argument("--wall-cap-h", type=float, default=None)
+    parser.add_argument("--include-legal", action="store_true", help="include Legal RAG Bench")
     parser.add_argument("--keep-pod-on-fail", action="store_true", help="the chain keeps the pod")
     parser.add_argument(
         "--resume", action="store_true", help="re-launch; skip stages done in stage-out"

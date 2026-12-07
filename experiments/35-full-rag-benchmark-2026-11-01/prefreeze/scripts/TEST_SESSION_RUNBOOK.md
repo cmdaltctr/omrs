@@ -108,7 +108,7 @@ The watcher stops the pod only after all of these are true:
 4. No stage tarball is missing on the Mac.
 5. The chain did not keep the pod. With `--keep-pod-on-fail`, no stage failed.
 
-If any condition fails, the watcher sends no stop. The watcher writes `PULLED` with the verdict `ok` before the off-site check. The pod can therefore still stop itself when only the off-site check or a stage tarball failed. This pod behaviour did not change.
+If any condition fails, the watcher sends no stop. When the final pull, the off-site check, or a stage tarball fails, the watcher also writes a non-ok verdict into `PULLED` (`offsite-not-verified`, `stage-not-pulled`, or the pull failure) so the pod holds (`POD_KEPT`) instead of stopping itself. On a failed final pull, that verdict is written immediately before the off-site check so the pod enters its hold before `STOP_GRACE_MIN` expires.
 
 The watcher sends `POST https://api.runpod.io/v2/pods/<id>/action` with `{"action":"stop"}`. It then reads the pod status every 10 s for up to 3 minutes. It reads the key as in step 8 and never prints it.
 It never deletes or terminates a pod. If the POST or the status check fails, the watcher waits up to 5 minutes for the pod's own stop. The pod still writes its own stop after it sees `PULLED`. That stop is the path when the Mac is away.
@@ -404,7 +404,8 @@ Use this when a stage failed, the cause is fixable, and the pod must keep its fi
    It moves the old `test-session.log` aside as `.attempt<k>`.
 8. The chain runs the `!` stages and the background launchers again. It skips each stage that has a matching tarball made at the new commit.
    It also skips each matching tarball made at `RESUME_FROM_COMMIT`.
-   Every other stage runs again.
+   Every other stage runs again. On `RESUME=1`, the chain automatically passes `--resume` to an unfinished single-call `run_arms.py` stage so an interrupted ingest or search continues from its saved rows.
+   Note on `harness_commit`: each index done-marker records the commit SHA that built the index, and `check_index_config` refuses a query stage run at a different commit. If a query stage is refused for a differing `harness_commit`, either rebuild the index at the new commit or run that stage at the original commit.
 9. Read `== <stage>: SKIPPED (resume, done in <tag>.tgz)` for each stage made at the new commit.
    Read `== <stage>: SKIPPED (resume, done in <tag>.tgz at <old sha>, this run is <new sha>; RESUME_FROM_COMMIT)` for each stage kept from the old commit.
    Read `== <stage>: done at <old sha or unknown>, this run is <new sha>: running it again` for each stage that runs again.
