@@ -61,6 +61,13 @@ def pulled_verdict(outputs: str, hold: str, lost: Sequence[str]) -> str:
     return "ok"
 
 
+def write_pulled(pod: Any, pulled: str, verdict: str, say: Callable[[str], None]) -> str:
+    """Write *verdict* into *pulled* on *pod*; return ``written`` or ``not-written``."""
+    marker = "written" if pod.ok(f"printf '%s\\n' {verdict} > {pulled}") else "not-written"
+    say(f"{pulled}: {marker} ({verdict})")
+    return marker
+
+
 def dry_lines(work: str, stage_dir: str) -> list[str]:
     """Return the dry-run lines for the work folder, the spare copy and the per-stage pull."""
     return [

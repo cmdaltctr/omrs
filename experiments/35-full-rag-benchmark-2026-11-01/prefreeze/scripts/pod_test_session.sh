@@ -270,16 +270,20 @@ run_stage() {
   fi
   touch "$STAGE_MARK"
   bg="$(bg_lines)"
-  attempt "$CMD" "$limit"
+  local run_cmd="$CMD"
+  if [ "$RESUME" = 1 ] && one_runner_call "$run_cmd"; then
+    case "$run_cmd" in *"--resume"*) ;; *) run_cmd="${run_cmd/run_arms.py /run_arms.py --resume }" ;; esac
+  fi
+  attempt "$run_cmd" "$limit"
   rc=$?
-  if one_runner_call "$CMD"; then
+  if one_runner_call "$run_cmd"; then
     case "$rc" in
-      5) again="$(halve "$CMD")" && log "== $NAME: exit 5 (rate-limit stop): once more, half the concurrency, --resume" ;;
-      4 | 6) again="$CMD" && log "== $NAME: exit $rc: once more with --resume" ;;
+      5) again="$(halve "$run_cmd")" && log "== $NAME: exit 5 (rate-limit stop): once more, half the concurrency, --resume" ;;
+      4 | 6) again="$run_cmd" && log "== $NAME: exit $rc: once more with --resume" ;;
     esac
   fi
   if [ -n "$again" ]; then
-    again="${again/run_arms.py /run_arms.py --resume }"
+    case "$again" in *"--resume"*) ;; *) again="${again/run_arms.py /run_arms.py --resume }" ;; esac
     limit="$(time_left)"
     if [ "$limit" -gt 0 ]; then
       log "  $again"
@@ -441,6 +445,7 @@ finish() {
     rm -f "$TARBALL" "$TARBALL.sha256"; FAILED+=("finish:tarball")
     printf '%s\n' "${FAILED[@]}" >"$OUT_DIR/failed-stages.txt"
     log "tarball FAILED; removed partial $TARBALL, outputs stay in $OUT_DIR"
+    save_failed_tar_log
   fi
   log "TEST_SESSION_DONE: copy $TARBALL (+ .sha256) to the Mac, touch $PULLED, then delete the pod"
   wait_for_pull

@@ -4,6 +4,8 @@
 # One run_arms.py call per stage so pod_test_session.sh retries exit 4/5/6 with --resume.
 # One ingest stage per dataset keeps every R2 stage tarball under Cloudflare's 5 GiB limit.
 
+# Launch order (protocol.md section 0.8a): run main_e4b_c1024_stages.txt first so G2 passes before merging isolated $OUT_DIR/search outputs into the shared Mac folder.
+
 SWEEP_GGUF_DIR=/root/gguf
 
 # 1. Setup, context check and GPU log. Setup and context stop the chain on failure.
@@ -59,4 +61,5 @@ search-fs-r8b-hon@30m uv run --no-sync python run_arms.py --dataset freshstack -
 check-tokenizer@5m uv run --no-sync python prefreeze/checks/verify35.py expect "$OUT_DIR/idx/*/e8b-c2048/index-fingerprint.json" --count 4 tokenizer.sha256=83cdf8c3a34f68862319cb1810ee7b1e2c0a44e0864ae930194ddb76bb7feb8d tokenizer.revision=5cf2132abc99cad020ac570b19d031efec650f2b
 check-fb-seal@5m uv run --no-sync python prefreeze/checks/verify35.py expect "$OUT_DIR/idx/financebench/e8b-c2048/index-fingerprint.json" --count 1 unpaged_chunks=0
 check-search@5m uv run --no-sync python prefreeze/checks/verify35.py expect "$OUT_DIR/search/*/search/e8b-c2048-r*-h*/run1/search-summary.json" --count 32 'closed_missing=[]'
+check-search-done@5m uv run --no-sync python prefreeze/checks/verify35.py expect "$OUT_DIR/search/*/search/e8b-c2048-r*-h*/run1/.done-search.json" --count 32 'closed_missing=[]'
 collect@5m mkdir -p "$OUT_DIR/router-logs" && cd /root/exp35-local && find . -name server.log -print0 | tar --null -T - -cf - | tar -xmf - -C "$OUT_DIR/router-logs"

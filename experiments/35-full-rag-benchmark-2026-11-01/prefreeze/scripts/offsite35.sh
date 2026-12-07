@@ -172,3 +172,18 @@ offsite_final() {
   OFFSITE_FAILS=$(grep -c . "$OFFSITE_PENDING" 2>/dev/null || true)
   log "== finish: off-site copies failed: ${OFFSITE_FAILS:-0}"
 }
+
+# save_failed_tar_log: when the final tarball failed, still protect SESSION_LOG in SPARE_DIR
+# and R2 without publishing the broken archive or a checksum.
+save_failed_tar_log() {
+  [ -f "$SESSION_LOG" ] || return 0
+  if [ -n "${SPARE_DIR:-}" ]; then
+    mkdir -p "$SPARE_DIR" && cp "$SESSION_LOG" "$SPARE_DIR/test-session.log" || true
+  fi
+  if [ "$OFFSITE_ON" = 1 ]; then
+    local snap="$WORK/offsite-final/test-session.log"
+    if mkdir -p "$WORK/offsite-final" && cp "$SESSION_LOG" "$snap"; then
+      offsite_send "" final "$snap" || true
+    fi
+  fi
+}

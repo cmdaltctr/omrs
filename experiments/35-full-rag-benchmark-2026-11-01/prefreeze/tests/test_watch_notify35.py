@@ -216,3 +216,27 @@ while true; do sleep 0.1; done
     msgs = _messages(tmp_path)
     assert len(msgs) == 2 and "started" in msgs[0]
     assert "exit=15" in msgs[1] and "KEEP_POD pod777" in msgs[1]
+
+
+def test_gnu_stat_is_used_without_polluting_mode_from_bsd_flag(tmp_path: Path) -> None:
+    watcher = '#!/usr/bin/env bash\necho "DELETE_POD_NOW pod123"\nexit 0\n'
+    _, _, env = _setup(tmp_path, watcher)
+    stat_stub = tmp_path / "bin" / "stat"
+    stat_stub.write_text(
+        "#!/usr/bin/env bash\n"
+        'if [ "$1" = "-f" ]; then echo "File: /fake fs info"; exit 1; fi\n'
+        'if [ "$1" = "-c" ]; then echo "600"; exit 0; fi\n'
+        "exit 1\n",
+        encoding="utf-8",
+    )
+    stat_stub.chmod(0o755)
+    res = subprocess.run(
+        ["bash", str(SCRIPT), "--pod-id", "pod123"],
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert res.returncode == 0, res.stdout + res.stderr
+    assert "must be mode 600" not in res.stderr
+    assert len(_messages(tmp_path)) == 2  # started + final exit

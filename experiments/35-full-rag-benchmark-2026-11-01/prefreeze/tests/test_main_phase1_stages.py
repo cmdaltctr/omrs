@@ -51,10 +51,14 @@ def test_setup_context_and_gpulog_run_first_in_each_main_file(index: str, path: 
     stages, values = _read(path)
     assert values == {"SWEEP_GGUF_DIR": "/root/gguf"}
     assert [s.name for s in stages[:3]] == ["setup", "context", "gpulog"]
-    assert [s.name for s in stages if s.fatal] == ["setup", "context"]
+    want_fatal = ["setup", "context"]
+    if index == "e4b-c1024":
+        want_fatal += ["g2-cmp-fb", "g2-cmp-legal", "g2-cmp-bio", "g2-cmp-fs"]
+    assert [s.name for s in stages if s.fatal] == want_fatal
     assert "prefreeze/scripts/pod_setup35.sh" in stages[0].command
     assert '--commit "$COMMIT"' in stages[0].command
     assert "harness/context35.py" in stages[1].command
+    assert any(s.name == "check-search-done" and ".done-search.json" in s.command for s in stages)
 
 
 @EACH_MAIN

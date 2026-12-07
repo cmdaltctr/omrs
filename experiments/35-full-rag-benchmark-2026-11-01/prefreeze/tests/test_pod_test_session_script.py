@@ -466,11 +466,15 @@ def test_a_failed_final_tarball_writes_no_sha256_and_records_the_failure(tmp_pat
     (stub_dir / "tar").write_text(tar_script, encoding="utf-8")
     (stub_dir / "tar").chmod(0o755)
     spare = tmp_path / "spare"
+    session_log = tmp_path / "work" / "test-session.log"
+    session_log.parent.mkdir(parents=True, exist_ok=True)
+    session_log.write_text("chain log line\n", encoding="utf-8")
     result, _ = _run(
         tmp_path,
         "only true\n",
         PATH=f"{tmp_path / 'bin'}:{stub_dir}:{os.environ['PATH']}",
         SPARE_DIR=str(spare),
+        SESSION_LOG=str(session_log),
     )
     work = tmp_path / "work"
     assert result.returncode == 1, result.stdout + result.stderr
@@ -478,5 +482,6 @@ def test_a_failed_final_tarball_writes_no_sha256_and_records_the_failure(tmp_pat
     assert not (work / "test-session-out.tgz.sha256").exists()
     assert not (spare / "test-session-out.tgz").exists()
     assert not (spare / "test-session-out.tgz.sha256").exists()
+    assert (spare / "test-session.log").read_text(encoding="utf-8") == "chain log line\n"
     assert _listed(tmp_path, "failed-stages.txt") == ["finish:tarball"]
     assert "tarball FAILED" in result.stdout

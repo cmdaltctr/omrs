@@ -41,7 +41,12 @@ parse_meta() {
 }
 
 file_mode() {
-  stat -f '%Lp' "$1" 2>/dev/null || stat -c '%a' "$1" 2>/dev/null || echo ""
+  local mode
+  if mode="$(stat -c '%a' "$1" 2>/dev/null)" && [ -n "$mode" ]; then
+    printf '%s' "$mode"
+  elif mode="$(stat -f '%Lp' "$1" 2>/dev/null)" && [ -n "$mode" ]; then
+    printf '%s' "$mode"
+  fi
 }
 
 load_telegram() {

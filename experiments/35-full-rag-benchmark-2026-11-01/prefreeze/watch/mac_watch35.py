@@ -414,7 +414,9 @@ def run(args: argparse.Namespace) -> int:
         return watch_modes35.detach(args, plan, stages, say, _hold, EXIT["detached"])
     outputs, stop = end_session(pod, w, reason, plan.folder, stages, plan.keep)
     say(stages.summary())
-    if outputs != "ok":  # the final outputs may exist only on the pod
+    marker = "not-written"
+    if outputs != "ok":  # write negative PULLED before R2 checks so STOP_GRACE_MIN cannot expire
+        marker = watch_stages35.write_pulled(pod, PULLED, outputs, say)
         _hold.append(
             f"the final outputs were not pulled ({outputs}): the pod may hold the only copy"
         )
@@ -424,9 +426,9 @@ def run(args: argparse.Namespace) -> int:
         _hold.append(f"{', '.join(lost)} exist only on the pod, in {STAGE_OUT}, and were not "
                      "pulled. Do not delete the pod yet: copy them with scp, or run again with "
                      "--resume (same arguments) to retry the pull")  # fmt: skip
-    verdict = watch_stages35.pulled_verdict(outputs, hold, lost)
-    marker = "written" if pod.ok(f"printf '%s\\n' {verdict} > {PULLED}") else "not-written"
-    say(f"{PULLED}: {marker} ({verdict})")
+    if outputs == "ok":
+        verdict = watch_stages35.pulled_verdict(outputs, hold, lost)
+        marker = watch_stages35.write_pulled(pod, PULLED, verdict, say)
     if stop == "pending":  # every hold is known now: the Mac stops the pod after a clean end
         wait = lambda met, limit, step: wait_for(pod, w, met, limit, step)  # noqa: E731
         clean = reason == "done" and outputs == "ok" and not _hold
