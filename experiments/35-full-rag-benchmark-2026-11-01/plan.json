@@ -538,6 +538,12 @@
     {
       "name": "docs/proposals/first-publication-benchmark.md",
       "sha256": "27d5e857e2065b5c6a1fdb58bd183dfb361671613ebb02aee30f3b91b72e5641"
+    },
+    {
+      "name": "osf_preregistration",
+      "url": "https://osf.io/bsuq2/overview",
+      "freeze_commit": "1655cffc580113958f431ee498aae41259148895",
+      "registered_at": "2026-12-07"
     }
   ],
   "runtime": {
