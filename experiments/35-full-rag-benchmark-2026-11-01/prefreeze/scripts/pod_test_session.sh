@@ -432,11 +432,16 @@ finish() {
     [ -f "$EXP35/output/run-records.jsonl" ] && cp -p "$EXP35/output/run-records.jsonl" "$OUT_DIR/"
   fi
   offsite_retry
-  run tar -czf "$TARBALL" --exclude=stores -C "$(dirname "$OUT_DIR")" "$(basename "$OUT_DIR")" \
-    || log "tarball FAILED; the outputs stay in $OUT_DIR"
-  [ "$DRY_RUN" = 1 ] || checksum "$TARBALL" >"$TARBALL.sha256"
-  spare_final
-  offsite_final
+  if [ "$DRY_RUN" = 1 ]; then
+    run tar -czf "$TARBALL" --exclude=stores -C "$(dirname "$OUT_DIR")" "$(basename "$OUT_DIR")"
+    spare_final; offsite_final
+  elif tar -czf "$TARBALL" --exclude=stores -C "$(dirname "$OUT_DIR")" "$(basename "$OUT_DIR")"; then
+    checksum "$TARBALL" >"$TARBALL.sha256"; spare_final; offsite_final
+  else
+    rm -f "$TARBALL" "$TARBALL.sha256"; FAILED+=("finish:tarball")
+    printf '%s\n' "${FAILED[@]}" >"$OUT_DIR/failed-stages.txt"
+    log "tarball FAILED; removed partial $TARBALL, outputs stay in $OUT_DIR"
+  fi
   log "TEST_SESSION_DONE: copy $TARBALL (+ .sha256) to the Mac, touch $PULLED, then delete the pod"
   wait_for_pull
   if [ "$KEEP_POD_ON_FAIL" = 1 ] && { [ "${#FAILED[@]}" -gt 0 ] || [ "$SIGNALLED" = 1 ]; }; then

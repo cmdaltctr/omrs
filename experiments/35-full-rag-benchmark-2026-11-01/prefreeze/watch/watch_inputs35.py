@@ -34,11 +34,27 @@ from prefreeze.watch import runpod_ssh35, watch_modes35, watch_offsite35, watch_
 
 _SECRET_PARTS = (".env", "secrets", ".config", ".ssh")
 POD_ID_FILE = "pod-id.txt"  # written when a session starts; --resume needs the same pod id
+DEFAULT_WALL_CAP_H, MAIN_WALL_CAP_H, MAIN_SESSION_CAP = 15.5, 24.5, "24h"
 INPUTS_TGZ, EXAMPLES, STAGES = (
     "exp35-inputs.tgz",
     "classify-examples.json",
     "test_session_stages.txt",
 )
+
+
+def is_main_stages(stages: str) -> bool:
+    """Return whether *stages* is a Phase 1/2 main-run stages file (``main_*_stages.txt``)."""
+    return Path(stages).name.startswith("main_")
+
+
+def _session_cap(wall_cap_h: float | None, main_run: bool) -> str:
+    """Return the pod ``SESSION_CAP`` for ``session.env``, or ``""`` to keep the 15h default."""
+    if wall_cap_h is None:
+        return MAIN_SESSION_CAP if main_run else ""
+    if not main_run and wall_cap_h <= DEFAULT_WALL_CAP_H:
+        return ""
+    mins = max(1, round((wall_cap_h - 0.5) * 60))
+    return f"{mins // 60}h" if mins % 60 == 0 else f"{mins}m"
 
 
 def sha256(path: Path) -> str:
@@ -47,13 +63,14 @@ def sha256(path: Path) -> str:
         return hashlib.file_digest(handle, "sha256").hexdigest()
 
 
-def inputs() -> tuple[Path, list[str]]:
-    """Return the data root and the files pod_setup35.sh checks (Legal stays out, D1)."""
+def inputs(*, include_legal: bool = False) -> tuple[Path, list[str]]:
+    """Return the data root and the files pod_setup35.sh checks."""
     sys.path[:0] = [p for p in (str(EXP), str(REPO)) if p not in sys.path]
     from harness import datasets35 as ds
 
     root, plan = ds.data_root(), json.loads(PLAN.read_text(encoding="utf-8"))
-    rels = [r for n in ("financebench", "freshstack", "bioasq") for r in ds.input_hashes(n, plan)]
+    datasets = ("financebench", "freshstack", "bioasq", *(["legal"] if include_legal else []))
+    rels = [r for n in datasets for r in ds.input_hashes(n, plan)]
     manifest = next(r for r in rels if r.endswith("PDFS_MANIFEST.json"))
     names = json.loads((root / manifest).read_text(encoding="utf-8"))["files"]
     rels += ds.pdf_hashes(root, [Path(f"{name}.pdf") for name in names])
@@ -95,6 +112,9 @@ class Plan:
     seed_from: str = (
         ""  # --seed-from: an earlier results folder whose stage tarballs seed a new pod
     )
+    include_legal: bool = False  # auto-on for main_*_stages.txt, or --include-legal
+    wall_cap_h: float = DEFAULT_WALL_CAP_H
+    session_cap: str = ""  # written to session.env when non-empty (24h for main_*_stages.txt)
     repo_url: str = ""
     root: Path = Path()
     folder: Path = Path()
@@ -104,6 +124,11 @@ class Plan:
     def reuse(self) -> bool:
         """Whether the session reuses the results folder of an earlier try."""
         return self.resume or self.attach
+
+    @property
+    def input_note(self) -> str:
+        """Short label for whether Legal RAG Bench is packed in ``exp35-inputs.tgz``."""
+        return "with Legal" if self.include_legal else "no Legal, D1"
 
     def sent(self) -> list[str]:
         """Name the inputs that go to the pod and have their SHA-256 checked there."""
@@ -155,7 +180,15 @@ def prepare(args: argparse.Namespace) -> tuple[list[str], Plan]:
     )
     plan.attach, plan.seed_from = args.attach, args.seed_from
     plan.offsite, plan.pod_id = not args.no_offsite, args.pod_id
+    main_run = is_main_stages(args.stages)
+    plan.include_legal = bool(getattr(args, "include_legal", False) or main_run)
+    wall = getattr(args, "wall_cap_h", None)
+    default_wall = MAIN_WALL_CAP_H if main_run else DEFAULT_WALL_CAP_H
+    plan.wall_cap_h = default_wall if wall is None else wall
+    plan.session_cap = _session_cap(wall, main_run)
     problems = watch_modes35.problems(plan.attach, plan.resume, plan.seed_from)
+    if plan.wall_cap_h <= 0:
+        problems.append("--wall-cap-h must be greater than 0")
     if plan.resume_from and not (plan.resume or plan.seed_from):
         problems.append("--resume-from-commit needs --resume (or --seed-from)")
     if plan.resume_from and not re.fullmatch(r"[0-9a-f]{40}", plan.resume_from):
@@ -183,7 +216,7 @@ def prepare(args: argparse.Namespace) -> tuple[list[str], Plan]:
     if not plan.repo_url:
         problems.append("no --repo-url, and this checkout has no origin remote")
     try:
-        plan.root, plan.rels = inputs()
+        plan.root, plan.rels = inputs(include_legal=plan.include_legal)
         stem = plan.stages.removesuffix("_stages.txt").replace("_", "-")
         plan.folder = plan.root / "experiments" / EXP.name / f"{stem}-{datetime.now(UTC):%Y-%m-%d}"
         if plan.reuse:

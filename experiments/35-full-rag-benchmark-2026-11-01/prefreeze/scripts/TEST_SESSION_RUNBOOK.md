@@ -108,7 +108,7 @@ The watcher stops the pod only after all of these are true:
 4. No stage tarball is missing on the Mac.
 5. The chain did not keep the pod. With `--keep-pod-on-fail`, no stage failed.
 
-If any condition fails, the watcher sends no stop. The watcher writes `PULLED` with the verdict `ok` before the off-site check. The pod can therefore still stop itself when only the off-site check or a stage tarball failed. This pod behaviour did not change.
+If any condition fails, the watcher sends no stop and writes a non-ok verdict into `PULLED` (`offsite-not-verified`, `stage-not-pulled`, or the pull failure) after the off-site and stage checks. The pod then holds (`POD_KEPT`) instead of stopping itself.
 
 The watcher sends `POST https://api.runpod.io/v2/pods/<id>/action` with `{"action":"stop"}`. It then reads the pod status every 10 s for up to 3 minutes. It reads the key as in step 8 and never prints it.
 It never deletes or terminates a pod. If the POST or the status check fails, the watcher waits up to 5 minutes for the pod's own stop. The pod still writes its own stop after it sees `PULLED`. That stop is the path when the Mac is away.

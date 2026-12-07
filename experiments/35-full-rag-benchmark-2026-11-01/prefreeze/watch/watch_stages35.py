@@ -40,11 +40,25 @@ def list_cmd(stage_dir: str) -> str:
 
 
 def flag_values(plan: Any) -> list[str]:
-    """Return the session.env lines of the keep, resume (or seed) and resume-from-commit flags."""
-    values = ["KEEP_POD_ON_FAIL=1"] * plan.keep + ["RESUME=1"] * (
-        plan.resume or bool(plan.seed_from)
+    """Return the session.env lines of session cap, keep, resume (or seed) and resume commit."""
+    cap = [f"SESSION_CAP={plan.session_cap}"] * bool(getattr(plan, "session_cap", ""))
+    values = (
+        cap
+        + ["KEEP_POD_ON_FAIL=1"] * plan.keep
+        + ["RESUME=1"] * (plan.resume or bool(plan.seed_from))
     )
     return values + [f"RESUME_FROM_COMMIT={plan.resume_from}"] * bool(plan.resume_from)
+
+
+def pulled_verdict(outputs: str, hold: str, lost: Sequence[str]) -> str:
+    """Return the PULLED marker verdict: ``ok`` only when final, off-site and stages all pass."""
+    if outputs != "ok":
+        return outputs
+    if hold:
+        return "offsite-not-verified"
+    if lost:
+        return "stage-not-pulled"
+    return "ok"
 
 
 def dry_lines(work: str, stage_dir: str) -> list[str]:

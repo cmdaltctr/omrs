@@ -94,6 +94,7 @@ def test_one_object_that_differs_gives_not_verified_and_keeps_the_pod(tmp_path: 
     assert "!!! OFFSITE_NOT_VERIFIED: 02-next.tgz" in result.stdout
     assert TAG not in result.stdout.split("OFFSITE_NOT_VERIFIED")[1].splitlines()[0]
     assert "off-site:" in result.stdout and "verified in" not in result.stdout
+    assert (s.work / "PULLED").read_text(encoding="utf-8").strip() == "offsite-not-verified"
     assert _last(result).startswith(f"KEEP_POD {POD}")
     assert "DELETE_POD_NOW" not in result.stdout
 
@@ -104,6 +105,7 @@ def test_a_missing_object_gives_not_verified_and_keeps_the_pod(tmp_path: Path) -
     (tmp_path / "curl.fail-match").write_text("final/", encoding="utf-8")
     result = _run(s)
     assert "!!! OFFSITE_NOT_VERIFIED: test-session-out.tgz" in result.stdout
+    assert (s.work / "PULLED").read_text(encoding="utf-8").strip() == "offsite-not-verified"
     assert _last(result).startswith(f"KEEP_POD {POD}")
 
 

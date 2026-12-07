@@ -216,6 +216,7 @@ def test_a_stage_that_never_matches_keeps_the_delete_line_back(tmp_path: Path) -
     out = result.stdout
     assert result.returncode == mac_watch35.EXIT["pull"], out + result.stderr
     assert out.count("STAGE_HASH_MISMATCH") == 1 and f"not pulled: {TAG}.tgz" in out
+    assert (s.work / "PULLED").read_text(encoding="utf-8").strip() == "stage-not-pulled"
     assert "DELETE_POD_NOW" not in out
     last = _last(result)
     assert last.startswith(f"KEEP_POD {POD}") and "only on the pod" in last

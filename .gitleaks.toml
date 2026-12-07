@@ -10,10 +10,11 @@ paths = [
 ]
 
 [[allowlists]]
-description = "Public Qwen3 tokenizer SHA-256 and HuggingFace commit revision pins in Exp 35 freeze stage files are content hashes, not secrets"
+description = "Public Qwen3 tokenizer SHA-256 and HuggingFace commit revision pins in Exp 35 stage files are content hashes, not secrets"
 condition = "AND"
 paths = [
   '''experiments/35-full-rag-benchmark-2026-11-01/prefreeze/scripts/freeze_(check|layout|rerun)_stages\.txt''',
+  '''experiments/35-full-rag-benchmark-2026-11-01/prefreeze/scripts/main_e(06|4|8)b_c(512|1024|2048)_stages\.txt''',
 ]
 regexTarget = "match"
 regexes = [

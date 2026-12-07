@@ -449,3 +449,34 @@ def test_a_timed_out_foreground_python_stage_leaves_its_stack_in_the_log(tmp_pat
     result, _ = _run(tmp_path, 'slow@3s python3 -c "import time; time.sleep(40)"\n')
     assert result.returncode == 1
     assert "most recent call first" in result.stdout + result.stderr
+
+
+def test_a_failed_final_tarball_writes_no_sha256_and_records_the_failure(tmp_path: Path) -> None:
+    """If final tar fails partway, remove the partial archive, skip sha256/spare/offsite, fail."""
+    stub_dir = tmp_path / "fail-tar"
+    stub_dir.mkdir()
+    real_tar = shutil.which("tar")
+    # Fail only on the final tarball (--exclude=stores); stage tarballs still use real tar.
+    tar_script = (
+        "#!/usr/bin/env bash\n"
+        'case "$*" in *--exclude=stores*) '
+        f'printf "partial garbage" > "{tmp_path}/work/test-session-out.tgz"; exit 2 ;; esac\n'
+        f'exec "{real_tar}" "$@"\n'
+    )
+    (stub_dir / "tar").write_text(tar_script, encoding="utf-8")
+    (stub_dir / "tar").chmod(0o755)
+    spare = tmp_path / "spare"
+    result, _ = _run(
+        tmp_path,
+        "only true\n",
+        PATH=f"{tmp_path / 'bin'}:{stub_dir}:{os.environ['PATH']}",
+        SPARE_DIR=str(spare),
+    )
+    work = tmp_path / "work"
+    assert result.returncode == 1, result.stdout + result.stderr
+    assert not (work / "test-session-out.tgz").exists()
+    assert not (work / "test-session-out.tgz.sha256").exists()
+    assert not (spare / "test-session-out.tgz").exists()
+    assert not (spare / "test-session-out.tgz.sha256").exists()
+    assert _listed(tmp_path, "failed-stages.txt") == ["finish:tarball"]
+    assert "tarball FAILED" in result.stdout
