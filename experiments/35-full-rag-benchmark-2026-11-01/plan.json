@@ -505,11 +505,11 @@
   "frozen": [
     {
       "name": "preregistration.md",
-      "sha256": "4cd8cd830186ec7602fa56a949aa2a56d80b99bb5163867a1a122a7922cccda6"
+      "sha256": "8c0d4f39bcd924640a195a877988439c213f6c7325257b879527682b9f9459da"
     },
     {
       "name": "protocol.md",
-      "sha256": "ec1acfcc2c94cc13f26b27a1e2f184a2793a836d3595ba37ff5d6095e337fda3"
+      "sha256": "8f5897f1e54032215d43c297e4e66206501da38f09c10e152f580dd0c5bf310c"
     },
     {
       "name": "halves.json",
@@ -866,6 +866,13 @@
       "before_first_run": true,
       "summary": "Time-stamps on Zenodo (owner decision, 2026-12-01), before the OSF registration was submitted and before any measured run. The OSF registration was made without an OSF project, because OSF no longer creates new projects, and a submitted registration takes no new files. So the A3 configuration hash (decision O1), the RAGFlow configuration hash with Part 2, and each later deviation are time-stamped by publishing a file on Zenodo; each deviation is a new version of the same Zenodo record. osf-timestamp.json, its three fields, osf35.py and the half-B guard are unchanged; uploaded_at holds the Zenodo publication time. No hypothesis, contrast row, Holm family, test, threshold, seed, pass mark, budget, prompt, data file or code path changes. The same amendment rewords the AI-assistance disclosure (pre-registration section 21 and the proposal): the plan was drafted in consultation with AI agents (owner, 2026-12-01). Frozen hashes of the three revised files updated (re-freeze).",
       "where": "preregistration.md (Date, History, section 14.2 step 4, section 18, section 20, section 21, freeze row, decision O1); protocol.md (header, section 0.24 items 1 to 5, run steps); docs/proposals/first-publication-benchmark.md; harness/osf35.py help text; plan.json frozen"
+    },
+    {
+      "id": "A21",
+      "date": "2026-12-07",
+      "before_first_run": true,
+      "summary": "Operational-commit boundary for section 20 (owner decision, 2026-12-07), before the OSF registration was submitted and before any measured run. Clarifies that study deviations cover changes to the study design, OMRS code (src/omrs/), evaluation harness (run_arms.py, harness/, analysis/), models, prompts, seeds, datasets, or label guidelines; operational commits that touch none of those components (such as pod launch and stage files, watcher or notification scripts, shutdown guards, documentation, or recording the OSF link) are not study deviations, stay visible in public git history, and each run record logs the exact commit SHA run. No hypothesis, contrast row, Holm family, test, threshold, seed, pass mark, budget, prompt, data file, OMRS code path, or harness scoring path changes. Frozen hashes of preregistration.md and protocol.md updated (re-freeze).",
+      "where": "preregistration.md (Date, History, freeze row, section 20); protocol.md (header, section 0.25); plan.json frozen"
     }
   ]
 }

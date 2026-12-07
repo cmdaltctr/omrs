@@ -2,7 +2,7 @@
 
 - **Folder**: `35-full-rag-benchmark-2026-11-01`
 - **Record**: [experiment.json](experiment.json) holds the category, size and status.
-- **Operator**: Aizat, with the a-build agent (frozen 2026-11-30, Gate G7; re-frozen 2026-12-01, A20; owner approved budget estimate $1,122 and ceiling $1,716).
+- **Operator**: Aizat, with the a-build agent (frozen 2026-11-30, Gate G7; re-frozen 2026-12-01, A20; re-frozen 2026-12-07, A21; owner approved budget estimate $1,122 and ceiling $1,716).
 - **Related**: ADR-103 (llama.cpp GGUF runtime), ADR-018 (documents profile), ADR-063 (token-aware chunking), change `experiment-35-full-document-rag-benchmark`, `docs/proposals/first-publication-benchmark.md`. Carries forward Experiments 2, 3, 10b, 15, 22 and 25. Experiment 22 is a reference only, not a baseline.
 
 ## 0. Pre-freeze amendment A1: full-factorial redesign (2026-11-12)
@@ -499,6 +499,15 @@ This amendment is an owner decision of 2026-12-01, made before the OSF registrat
 3. **What stays.** No hypothesis, contrast row, Holm family, test, threshold, seed, pass mark, budget, prompt, data file or code path changes. The OSF registration still holds the frozen design. Earlier rows in this file that name OSF for the time-stamp (sections 0.13, 0.14 and 0.19) are history; pre-registration section 14.2 step 4, section 20 and decision O1 hold the live rule.
 4. **AI-assistance wording (owner, 2026-12-01, same amendment).** The disclosure in pre-registration section 21 and in the proposal now says that the plan was drafted in consultation with AI agents. The earlier wording ("drafted with AI agents") did not state the owner's role correctly. No rule changes.
 5. **Re-freeze.** The `plan.json` `frozen` hashes of `preregistration.md`, `protocol.md` and `docs/proposals/first-publication-benchmark.md` were updated. `git diff 3353d9a9 -- <file>` shows every change.
+
+### 0.25 Pre-freeze amendment A21: operational-commit boundary for section 20 (2026-12-07)
+
+This amendment is an owner decision of 2026-12-07, made before the OSF registration was submitted and before any measured run, and `plan.json` amendment A21 records it.
+
+1. **Why.** Pre-registration section 20 stated that every change after the freeze is a numbered deviation published on Zenodo. Without stating what counts as a study change, operational commits (pod launch stage files, Mac watcher and alert wrappers, shutdown guards, or recording the published OSF link under task 4B.6) could be read ambiguously as unreported deviations.
+2. **What changes.** Section 20 now scopes study deviations to changes in the study design, OMRS code (`src/omrs/`), evaluation harness (`run_arms.py`, `harness/`, `analysis/`), models, prompts, seeds, datasets, or label guidelines. Operational commits that touch none of those components are not study deviations; they remain in public git history, and each run record logs the exact commit SHA run.
+3. **What stays.** No hypothesis, contrast row, Holm family, test, threshold, seed, pass mark, budget, prompt, data file, OMRS code path, or harness scoring path changes.
+4. **Re-freeze.** The `plan.json` `frozen` hashes of `preregistration.md` and `protocol.md` were updated. `git diff f21d0391 -- <file>` shows every change.
 
 ## 1. Question
 
