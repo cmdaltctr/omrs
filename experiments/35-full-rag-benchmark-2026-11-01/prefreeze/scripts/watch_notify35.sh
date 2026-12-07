@@ -9,7 +9,8 @@
 #
 # Credentials: ~/.config/omrs/secrets/telegram.env (mode 600, TG_TOKEN and TG_CHAT_ID).
 # TG_TOKEN goes to curl on stdin (-K -) and never appears in arguments, logs or output.
-# Alerts fire only on critical lines and on final exit (never on --dry-run).
+# Alerts fire on start, major phase milestones, critical failure lines and final exit
+# (never on --dry-run).
 set -uo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -78,8 +79,37 @@ notify() {
       -d "chat_id=${TG_CHAT_ID}" --data-urlencode "text=$1" >/dev/null 2>&1 || true
 }
 
+maybe_milestone() {
+  local line="$1"
+  case "$line" in
+    *"== setup: ok"*)
+      notify "Exp35 ${STAGES} (${POD_ID}): setup passed, starting index builds" ;;
+    *"== seal-fb: ok"*)
+      notify "Exp35 ${STAGES} (${POD_ID}): seal-fb done (1/4 datasets indexed)" ;;
+    *"== seal-legal: ok"*)
+      notify "Exp35 ${STAGES} (${POD_ID}): seal-legal done (2/4 datasets indexed)" ;;
+    *"== seal-bio: ok"*)
+      notify "Exp35 ${STAGES} (${POD_ID}): seal-bio done (3/4 datasets indexed)" ;;
+    *"== seal-fs: ok"*)
+      notify "Exp35 ${STAGES} (${POD_ID}): seal-fs done (4/4 datasets indexed)" ;;
+    *"== g2-seal-fs: ok"*)
+      notify "Exp35 ${STAGES} (${POD_ID}): G2 rebuild sealed, running comparison" ;;
+    *"== g2-cmp-fb: ok"*)
+      notify "Exp35 ${STAGES} (${POD_ID}): g2-cmp-fb passed" ;;
+    *"== g2-cmp-legal: ok"*)
+      notify "Exp35 ${STAGES} (${POD_ID}): g2-cmp-legal passed" ;;
+    *"== g2-cmp-bio: ok"*)
+      notify "Exp35 ${STAGES} (${POD_ID}): g2-cmp-bio passed" ;;
+    *"== g2-cmp-fs: ok"*)
+      notify "Exp35 ${STAGES} (${POD_ID}): g2-cmp-fs passed, starting searches" ;;
+    *"== check-search: ok"*)
+      notify "Exp35 ${STAGES} (${POD_ID}): all 32 searches verified, packing final outputs" ;;
+  esac
+}
+
 maybe_alert() {
   local line="$1"
+  maybe_milestone "$line"
   [ "$ALERTS" -lt "$TG_MAX_ALERTS" ] || return 0
   case "$line" in
     *"POD_STOP_FAILED"*|*"STOP:"*|*"FAILED"*|*"HASH_MISMATCH"*|*"OFFSITE_NOT_VERIFIED"*|\
@@ -92,6 +122,7 @@ maybe_alert() {
 
 parse_meta "$@"
 load_telegram
+notify "Exp35 ${STAGES} (${POD_ID}): started"
 
 WATCH_CMD=()
 if [ "${WATCH_NO_CAFFEINATE:-0}" != 1 ] && command -v caffeinate >/dev/null 2>&1; then

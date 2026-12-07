@@ -71,11 +71,16 @@ def _messages(tmp_path: Path) -> list[str]:
     return path.read_text(encoding="utf-8").splitlines() if path.exists() else []
 
 
-def test_clean_run_sends_only_the_final_alert_and_hides_token(tmp_path: Path) -> None:
+def test_clean_run_sends_start_milestones_and_final_alert_and_hides_token(tmp_path: Path) -> None:
     watcher = """#!/usr/bin/env bash
 echo "[00:00:01] step 6: watching test-session.log every 60 s (cap 24.5 h)"
-echo "  pod| [00:01:00] == ingest-fb: ok"
-echo "  pod| [00:02:00] == finish: failed stages: none; skipped: none; resumed: none"
+echo "  pod| [00:01:00] == setup: ok"
+echo "  pod| [00:02:00] == ingest-fb: ok"
+echo "  pod| [00:03:00] == seal-fb: ok"
+echo "  pod| [00:04:00] == g2-cmp-fb: ok"
+echo "  pod| [00:05:00] == search-fb-roff-hoff: ok"
+echo "  pod| [00:06:00] == check-search: ok"
+echo "  pod| [00:07:00] == finish: failed stages: none; skipped: none; resumed: none"
 echo "RESULT end=done outputs=ok pulled-marker=written pod-stop=mac-api exit=0 folder=/tmp/x"
 echo "DELETE_POD_NOW pod123"
 exit 0
@@ -91,10 +96,15 @@ exit 0
     assert res.returncode == 0, res.stdout + res.stderr
     assert "DELETE_POD_NOW pod123" in res.stdout
     msgs = _messages(tmp_path)
-    assert len(msgs) == 1, msgs  # quiet during normal run: only final alert
-    assert "DELETE_POD_NOW pod123" in msgs[0]
-    assert "main_e4b_c1024" in msgs[0]
-    assert "exit=0" in msgs[0]
+    # Startup + 4 major milestones (setup, seal-fb, g2-cmp-fb, check-search) + final exit.
+    # ingest-fb, search-fb-roff-hoff and finish:none stay quiet.
+    assert len(msgs) == 6, msgs
+    assert "started" in msgs[0] and "main_e4b_c1024" in msgs[0]
+    assert "setup passed" in msgs[1]
+    assert "seal-fb done" in msgs[2]
+    assert "g2-cmp-fb passed" in msgs[3]
+    assert "all 32 searches verified" in msgs[4]
+    assert "DELETE_POD_NOW pod123" in msgs[5] and "exit=0" in msgs[5]
     # Token must never appear in stdout, stderr, or curl argv (only on stdin via -K -).
     assert TOKEN not in res.stdout + res.stderr + "\n".join(msgs)
     stdin_log = (tmp_path / "curl.stdin").read_text(encoding="utf-8")
@@ -118,10 +128,11 @@ exit 11
     )
     assert res.returncode == 11, res.stdout + res.stderr
     msgs = _messages(tmp_path)
-    assert len(msgs) == 3, msgs  # FAILED + OFFSITE_NOT_VERIFIED + final exit
-    assert "ingest-fs: FAILED" in msgs[0]
-    assert "OFFSITE_NOT_VERIFIED" in msgs[1]
-    assert "exit=11" in msgs[2] and "KEEP_POD pod999" in msgs[2]
+    assert len(msgs) == 4, msgs  # started + FAILED + OFFSITE_NOT_VERIFIED + final exit
+    assert "started" in msgs[0]
+    assert "ingest-fs: FAILED" in msgs[1]
+    assert "OFFSITE_NOT_VERIFIED" in msgs[2]
+    assert "exit=11" in msgs[3] and "KEEP_POD pod999" in msgs[3]
     assert TOKEN not in res.stdout + res.stderr + "\n".join(msgs)
 
 
@@ -203,4 +214,5 @@ while true; do sleep 0.1; done
     assert proc.returncode == 15, out + err
     assert "KEEP_POD pod777: detached" in out
     msgs = _messages(tmp_path)
-    assert len(msgs) == 1 and "exit=15" in msgs[0] and "KEEP_POD pod777" in msgs[0]
+    assert len(msgs) == 2 and "started" in msgs[0]
+    assert "exit=15" in msgs[1] and "KEEP_POD pod777" in msgs[1]
