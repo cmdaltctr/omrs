@@ -34,7 +34,7 @@ from prefreeze.watch import runpod_ssh35, watch_modes35, watch_offsite35, watch_
 
 _SECRET_PARTS = (".env", "secrets", ".config", ".ssh")
 POD_ID_FILE = "pod-id.txt"  # written when a session starts; --resume needs the same pod id
-DEFAULT_WALL_CAP_H, MAIN_WALL_CAP_H, MAIN_SESSION_CAP = 15.5, 24.5, "24h"
+DEFAULT_WALL_CAP_H, MAIN_WALL_CAP_H, MAIN_SESSION_CAP = 15.5, 36.5, "36h"
 INPUTS_TGZ, EXAMPLES, STAGES = (
     "exp35-inputs.tgz",
     "classify-examples.json",
@@ -113,8 +113,9 @@ class Plan:
         ""  # --seed-from: an earlier results folder whose stage tarballs seed a new pod
     )
     include_legal: bool = False  # auto-on for main_*_stages.txt, or --include-legal
+    stages_local: bool = False  # --stages-local: copy local stages file, keep --commit pinned
     wall_cap_h: float = DEFAULT_WALL_CAP_H
-    session_cap: str = ""  # written to session.env when non-empty (24h for main_*_stages.txt)
+    session_cap: str = ""  # written to session.env when non-empty (36h for main_*_stages.txt)
     repo_url: str = ""
     root: Path = Path()
     folder: Path = Path()
@@ -129,6 +130,10 @@ class Plan:
     def input_note(self) -> str:
         """Short label for whether Legal RAG Bench is packed in ``exp35-inputs.tgz``."""
         return "with Legal" if self.include_legal else "no Legal, D1"
+
+    def local_stages_path(self) -> Path:
+        """Return the local path of ``self.stages`` under ``prefreeze/scripts/``."""
+        return SCRIPTS / Path(self.stages).name
 
     def sent(self) -> list[str]:
         """Name the inputs that go to the pod and have their SHA-256 checked there."""
@@ -180,13 +185,14 @@ def prepare(args: argparse.Namespace) -> tuple[list[str], Plan]:
     )
     plan.attach, plan.seed_from = args.attach, args.seed_from
     plan.offsite, plan.pod_id = not args.no_offsite, args.pod_id
+    plan.stages_local = bool(getattr(args, "stages_local", False))
     main_run = is_main_stages(args.stages)
     plan.include_legal = bool(getattr(args, "include_legal", False) or main_run)
     wall = getattr(args, "wall_cap_h", None)
     default_wall = MAIN_WALL_CAP_H if main_run else DEFAULT_WALL_CAP_H
     plan.wall_cap_h = default_wall if wall is None else wall
     plan.session_cap = _session_cap(wall, main_run)
-    problems = watch_modes35.problems(plan.attach, plan.resume, plan.seed_from)
+    problems = watch_modes35.problems(plan.attach, plan.resume, plan.seed_from, plan.stages_local)
     if plan.wall_cap_h <= 0:
         problems.append("--wall-cap-h must be greater than 0")
     if plan.resume_from and not (plan.resume or plan.seed_from):

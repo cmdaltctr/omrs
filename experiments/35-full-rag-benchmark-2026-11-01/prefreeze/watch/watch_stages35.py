@@ -23,7 +23,8 @@ KEPT = "POD_KEPT:"  # the chain's line when it leaves the pod running (KEEP_POD_
 LIST_S, COPY_S = 120, 45 * 60  # one listing; one stage copy (the build stage holds the stores)
 _NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*\.tgz")  # also what the shell and scp accept
 _ASIDE = ("test-session.log", "test-session-out.tgz", "test-session-out.tgz.sha256",
-          "watcher-out.tgz", "watcher-out.tgz.sha256", "watch-summary.txt")  # fmt: skip
+          "watcher-out.tgz", "watcher-out.tgz.sha256", "watch-summary.txt",
+          "stages.override.txt", "stages.override.txt.sha256")  # fmt: skip
 
 
 def list_cmd(stage_dir: str) -> str:

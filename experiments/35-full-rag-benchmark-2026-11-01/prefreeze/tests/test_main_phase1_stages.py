@@ -1,4 +1,4 @@
-"""Checks on the 9 Phase 1 main-run stage files, Legal input packing and 24 h session caps.
+"""Checks on the 9 Phase 1 main-run stage files, Legal input packing and 36 h session caps.
 
 No pod runs and no network host is reached. Every ``run_arms.py`` line is parsed with
 ``cli35.parse_args`` and checked against the Phase 1 factorial (9 indexes x 4 datasets
@@ -191,23 +191,67 @@ def test_e4b_c1024_main_file_runs_full_g2_rebuild_gate_before_main_searches() ->
         assert chk[0] < cmp_calls[0].stage.index, dataset
 
 
+def _seconds(spec: str | None) -> int:
+    assert spec is not None
+    unit = {"s": 1, "m": 60, "h": 3600}[spec[-1]]
+    return int(spec[:-1]) * unit
+
+
+MIN_SEARCH_TIMEOUT_S: dict[str, int] = {
+    "search-fb-r06b-hoff": 30 * 60,
+    "search-fb-r06b-hon": 30 * 60,
+    "search-fb-r4b-hoff": 60 * 60,
+    "search-fb-r4b-hon": 60 * 60,
+    "search-fb-r8b-hoff": 2 * 3600,
+    "search-fb-r8b-hon": 2 * 3600,
+    "search-legal-r4b-hoff": 30 * 60,
+    "search-legal-r4b-hon": 30 * 60,
+    "search-legal-r8b-hoff": 60 * 60,
+    "search-legal-r8b-hon": 60 * 60,
+    "search-bio-r06b-hoff": 60 * 60,
+    "search-bio-r06b-hon": 60 * 60,
+    "search-bio-r4b-hoff": 2 * 3600,
+    "search-bio-r4b-hon": 2 * 3600,
+    "search-bio-r8b-hoff": 4 * 3600,
+    "search-bio-r8b-hon": 4 * 3600,
+    "search-fs-roff-hon": 90 * 60,
+    "search-fs-r06b-hoff": 60 * 60,
+    "search-fs-r06b-hon": 2 * 3600,
+    "search-fs-r4b-hoff": 2 * 3600,
+    "search-fs-r4b-hon": 3 * 3600,
+    "search-fs-r8b-hoff": 4 * 3600,
+    "search-fs-r8b-hon": 4 * 3600,
+}
+
+
+@EACH_MAIN
+def test_main_search_timeouts_cover_measured_reranker_and_hybrid_runtimes(
+    index: str, path: Path
+) -> None:
+    stages, _ = _read(path)
+    by_name = {s.name: s for s in stages}
+    for name, floor_s in MIN_SEARCH_TIMEOUT_S.items():
+        got = _seconds(by_name[name].timeout)
+        assert got >= floor_s, f"{path.name}:{name} timeout {by_name[name].timeout} < {floor_s}s"
+
+
 def _with_legal(s: Session) -> None:
     for rel in LEGAL_FILES:
         s._write(s.root / rel, f"legal data {rel}\n")
 
 
-def test_main_stages_auto_include_legal_and_set_24h_caps(tmp_path: Path) -> None:
+def test_main_stages_auto_include_legal_and_set_36h_caps(tmp_path: Path) -> None:
     s = Session(tmp_path, ["done"])
     _with_legal(s)
     result = s.run("--stages", "main_e4b_c1024_stages.txt")
     out = result.stdout + result.stderr
     assert result.returncode == 0, out
     assert _last(result) == f"DELETE_POD_NOW {POD}"
-    assert "cap 24.5 h" in out
+    assert "cap 36.5 h" in out
     assert "(with Legal)" in out
 
     env = (s.work / "session.env").read_text(encoding="utf-8").splitlines()
-    assert "SESSION_CAP=24h" in env
+    assert "SESSION_CAP=36h" in env
     assert any(line.endswith("/main_e4b_c1024_stages.txt") for line in env)
 
     folders = sorted((s.root / "experiments" / EXP.name).glob("main-e4b-c1024-*"))
@@ -215,6 +259,50 @@ def test_main_stages_auto_include_legal_and_set_24h_caps(tmp_path: Path) -> None
     with tarfile.open(folders[0] / "inputs/exp35-inputs.tgz") as tar:
         names = sorted(tar.getnames())
     assert names == sorted([*INPUTS, *LEGAL_FILES])
+
+
+def test_stages_local_copies_local_stages_and_pins_commit_on_resume(tmp_path: Path) -> None:
+    from test_watch_resume35 import _again
+
+    s = Session(tmp_path, ["done"])
+    _with_legal(s)
+    assert s.run("--stages", "main_e4b_c1024_stages.txt").returncode == 0
+    _again(s, ["done"])
+
+    dry = s.run("--stages", "main_e4b_c1024_stages.txt", "--resume", "--stages-local", "--dry-run")
+    assert dry.returncode == 0, dry.stdout + dry.stderr
+    assert "/root/exp35-work/stages.override.txt" in dry.stdout
+
+    res = s.run("--stages", "main_e4b_c1024_stages.txt", "--resume", "--stages-local")
+    assert res.returncode == 0, res.stdout + res.stderr
+    env = (s.work / "session.env").read_text(encoding="utf-8").splitlines()
+    assert any(
+        line.startswith("STAGES_FILE=") and line.endswith("/stages.override.txt") for line in env
+    )
+    assert "RESUME=1" in env
+    local_bytes = (SCRIPTS / "main_e4b_c1024_stages.txt").read_bytes()
+    assert (s.work / "stages.override.txt").read_bytes() == local_bytes
+    assert not (s.work / "stages.override.txt.tmp").exists()
+    scp = s.log("scp.log")
+    assert any("stages.override.txt.tmp" in line for line in scp)
+    folders = sorted((s.root / "experiments" / EXP.name).glob("main-e4b-c1024-*"))
+    assert (folders[0] / "stages.override.txt").read_bytes() == local_bytes
+    assert (folders[0] / "stages.override.txt.sha256").is_file()
+
+    # A second --resume --stages-local moves the override aside and refuses if tmux is alive.
+    _again(s, ["+still running", "+still running"])
+    (s.pod / "alive").touch()
+    sentinel = b"# live chain stages\n"
+    (s.work / "stages.override.txt").write_bytes(sentinel)
+    live = s.run("--stages", "main_e4b_c1024_stages.txt", "--resume", "--stages-local")
+    assert live.returncode == 5, live.stdout + live.stderr
+    assert (s.work / "stages.override.txt").read_bytes() == sentinel
+    assert (folders[0] / "stages.override.txt.attempt1").read_bytes() == local_bytes
+    (s.pod / "alive").unlink()
+
+    bad = s.run("--stages", "main_e4b_c1024_stages.txt", "--attach", "--stages-local", "--dry-run")
+    assert bad.returncode == 2
+    assert "--stages-local cannot be used with --attach" in bad.stdout
 
 
 def test_main_stages_refuses_when_legal_files_are_missing(tmp_path: Path) -> None:

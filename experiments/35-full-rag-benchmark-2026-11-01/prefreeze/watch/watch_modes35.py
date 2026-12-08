@@ -28,10 +28,15 @@ STOP_FILE = "STOP"  # a request to stop the chain on the next signal (runbook st
 
 
 def add_arguments(parser: argparse.ArgumentParser) -> None:
-    """Add ``--attach`` and ``--seed-from`` to the watcher's parser."""
+    """Add ``--attach``, ``--seed-from``, ``--no-offsite`` and ``--stages-local`` to the parser."""
     parser.add_argument("--attach", action="store_true", help="join the chain that still runs")
     parser.add_argument("--seed-from", default="", help="earlier results folder for a NEW pod")
     parser.add_argument("--no-offsite", action="store_true", help="no R2 copy, no R2 check")
+    parser.add_argument(
+        "--stages-local",
+        action="store_true",
+        help="copy local prefreeze/scripts/<stages> to the pod instead of reading from --commit",
+    )
 
 
 def _sha(path: Path) -> str:
@@ -44,11 +49,13 @@ def seed_tarballs(seed: Path) -> list[Path]:
     return sorted((seed / "stage-out").glob("*.tgz"))
 
 
-def problems(attach: bool, resume: bool, seed_from: str) -> list[str]:
+def problems(attach: bool, resume: bool, seed_from: str, stages_local: bool = False) -> list[str]:
     """Name each problem of the mode flags and of the seed folder. Writes nothing."""
     found = []
     if attach and resume:
         found.append("--attach and --resume cannot be used together")
+    if stages_local and attach:
+        found.append("--stages-local cannot be used with --attach")
     if seed_from and (attach or resume):
         found.append("--seed-from cannot be used with --resume or --attach")
     if not seed_from:
@@ -125,6 +132,33 @@ def seed(pod: Any, plan: Any, remote_dir: str, say: Callable[[str], None]) -> bo
         lines.append(f"{tgz.name} {_sha(tgz)} {word}")
     (plan.folder / SEED_RECORD).write_text("\n".join(lines) + "\n", encoding="utf-8")
     return pod.ok(f"cd {shlex.quote(remote_dir)} && sha256sum -c --quiet *.tgz.sha256")
+
+
+def copy_local_stages(
+    pod: Any, plan: Any, remote_path: str, say: Callable[[str], None]
+) -> str | None:
+    """Save and upload ``plan.local_stages_path()`` to ``<remote_path>.tmp``; return its SHA-256."""
+    local = plan.local_stages_path()
+    digest = _sha(local)
+    name = Path(remote_path).name
+    shutil.copyfile(local, plan.folder / name)
+    (plan.folder / f"{name}.sha256").write_text(f"{digest}  {name}\n", encoding="utf-8")
+    tmp = f"{remote_path}.tmp"
+    say(f"step 4c: --stages-local: copy {local.name} to {tmp} (saved in {plan.folder})")
+    dest = pod.remote(tmp)
+    return digest if (pod.copy([str(local)], dest) or pod.copy([str(local)], dest)) else None
+
+
+def local_stages_cmds(plan: Any, remote_path: str, digest: str, session: str) -> list[str]:
+    """Verify ``<remote_path>.tmp`` and atomically replace *remote_path* when no chain runs."""
+    if not plan.stages_local:
+        return []
+    tmp, dst = shlex.quote(f"{remote_path}.tmp"), shlex.quote(remote_path)
+    return [
+        f"if tmux has-session -t {session} 2>/dev/null; then "
+        f"echo 'tmux session {session} already exists'; exit 1; fi; "
+        f"printf '%s  %s\\n' {digest} {tmp} | sha256sum -c - && mv -f {tmp} {dst}"
+    ]
 
 
 def stop_requested(stop: list[Path]) -> bool:
