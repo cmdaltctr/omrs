@@ -57,6 +57,7 @@ TARBALL, OWN_TARBALL = f"{WORK}/test-session-out.tgz", f"{WORK}/watcher-out.tgz"
 OUT_PARENT, OUT_NAME = f"{WORK}/exp35-test", "out"
 PULLED, SESSION_ENV, SESSION = f"{WORK}/PULLED", f"{WORK}/session.env", "exp35"
 ZAI_ENV, STAGE_OUT, STOP_GRACE_MIN = f"{WORK}/.zai_env", f"{WORK}/stage-out", 120
+STAGES_OVERRIDE = f"{WORK}/stages.override.txt"
 REMOTE_HERE = f"{REMOTE_REPO}/experiments/{EXP.name}/prefreeze/scripts"
 LAUNCH = f"WORK={WORK} bash {REMOTE_HERE}/launch35.sh > {LOG} 2>&1"
 
@@ -129,16 +130,19 @@ def pause(seconds: float) -> None:
         time.sleep(seconds)
 
 
-def setup_cmds(plan: Plan, shas: dict[str, str]) -> list[str]:
+def setup_cmds(plan: Plan, shas: dict[str, str], stages_sha: str = "") -> list[str]:
     """Step 5: check the inputs, place the repository, write session.env, start the chain."""
     pairs = " ".join(f"{sha} {shlex.quote(name)}" for name, sha in shas.items())
     values = [f"COMMIT={plan.commit}", f"STOP_GRACE_MIN={STOP_GRACE_MIN}"]
-    values.append(f"STAGES_FILE={REMOTE_HERE}/{plan.stages}")
+    values.append(
+        f"STAGES_FILE={STAGES_OVERRIDE if plan.stages_local else f'{REMOTE_HERE}/{plan.stages}'}"
+    )
     values += watch_offsite35.session_values(plan) + watch_stages35.flag_values(plan)
     stale = [TARBALL, f"{TARBALL}.sha256", OWN_TARBALL, f"{OWN_TARBALL}.sha256", PULLED]
     return [
         watch_stages35.release_hold_cmd(WORK, SESSION),  # first: a held chain must end before git
         f"cd {INPUTS} && printf '%s  %s\\n' {pairs} | sha256sum -c -",
+        *watch_modes35.local_stages_cmds(plan, STAGES_OVERRIDE, stages_sha),
         f"set -e; [ -d {REMOTE_REPO}/.git ] || git clone -q {shlex.quote(plan.repo_url)} "
         f"{REMOTE_REPO}; cd {REMOTE_REPO}; git fetch -q origin; "
         f'git checkout -q --detach {plan.commit}; test "$(git rev-parse HEAD)" = {plan.commit}',
@@ -233,8 +237,15 @@ def setup(pod: Pod, plan: Plan, shas: dict[str, str]) -> str | None:
         return "setup"
     if plan.seed_from and not watch_modes35.seed(pod, plan, STAGE_OUT, say):
         return "setup"
+    stages_sha = (
+        watch_modes35.copy_local_stages(pod, plan, STAGES_OVERRIDE, say)
+        if plan.stages_local
+        else ""
+    )
+    if stages_sha is None:
+        return "setup"
     say(f"step 5: check the SHA-256 on the pod; {REMOTE_REPO} at {plan.commit}; launch")
-    commands = setup_cmds(plan, shas)
+    commands = setup_cmds(plan, shas, stages_sha)
     return None if watch_zai35.run_setup(pod, commands, ZAI_ENV) else "setup"
 
 
@@ -356,7 +367,14 @@ def dry_run(args: argparse.Namespace, plan: Plan, problems: list[str]) -> int:
         f" (the tarball, its .sha256 and the examples as {EXAMPLES}"
         + ("; --resume: only when the pod's copy fails its SHA-256 check)" if plan.resume else ")")
         + (f", and {plan.extra} as {plan.extra.name}" if plan.extra else ""),
-        *watch_zai35.dry_lines(setup_cmds(plan, dict.fromkeys(plan.sent(), "<sha>")), ZAI_ENV),
+        *(
+            [f"4c scp {plan.local_stages_path()} {pod.remote(STAGES_OVERRIDE)}"]
+            if plan.stages_local
+            else []
+        ),
+        *watch_zai35.dry_lines(
+            setup_cmds(plan, dict.fromkeys(plan.sent(), "<sha>"), "<sha>"), ZAI_ENV
+        ),
         f"6 every {POLL_S} s: ssh {shlex.quote(poll_cmd(0))}; ends: see the runbook",
         f"7 ssh {shlex.quote(WHICH_CMD)}; on 'out': ssh {shlex.quote(PACK_CMD)}",
         f"7 scp {LOG} and the tarball with its .sha256; check; ssh 'printf <verdict> > {PULLED}'",
