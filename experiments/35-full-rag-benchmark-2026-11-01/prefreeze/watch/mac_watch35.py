@@ -142,7 +142,7 @@ def setup_cmds(plan: Plan, shas: dict[str, str], stages_sha: str = "") -> list[s
     return [
         watch_stages35.release_hold_cmd(WORK, SESSION),  # first: a held chain must end before git
         f"cd {INPUTS} && printf '%s  %s\\n' {pairs} | sha256sum -c -",
-        *watch_modes35.local_stages_cmds(plan, STAGES_OVERRIDE, stages_sha),
+        *watch_modes35.local_stages_cmds(plan, STAGES_OVERRIDE, stages_sha, SESSION),
         f"set -e; [ -d {REMOTE_REPO}/.git ] || git clone -q {shlex.quote(plan.repo_url)} "
         f"{REMOTE_REPO}; cd {REMOTE_REPO}; git fetch -q origin; "
         f'git checkout -q --detach {plan.commit}; test "$(git rev-parse HEAD)" = {plan.commit}',
@@ -368,7 +368,7 @@ def dry_run(args: argparse.Namespace, plan: Plan, problems: list[str]) -> int:
         + ("; --resume: only when the pod's copy fails its SHA-256 check)" if plan.resume else ")")
         + (f", and {plan.extra} as {plan.extra.name}" if plan.extra else ""),
         *(
-            [f"4c scp {plan.local_stages_path()} {pod.remote(STAGES_OVERRIDE)}"]
+            [f"4c scp {plan.local_stages_path()} {pod.remote(f'{STAGES_OVERRIDE}.tmp')}"]
             if plan.stages_local
             else []
         ),

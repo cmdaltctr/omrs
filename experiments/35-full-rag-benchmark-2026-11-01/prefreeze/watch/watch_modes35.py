@@ -137,19 +137,28 @@ def seed(pod: Any, plan: Any, remote_dir: str, say: Callable[[str], None]) -> bo
 def copy_local_stages(
     pod: Any, plan: Any, remote_path: str, say: Callable[[str], None]
 ) -> str | None:
-    """Copy ``plan.local_stages_path()`` to *remote_path*; return its SHA-256 or ``None``."""
+    """Save and upload ``plan.local_stages_path()`` to ``<remote_path>.tmp``; return its SHA-256."""
     local = plan.local_stages_path()
     digest = _sha(local)
-    say(f"step 4c: --stages-local: copy {local.name} to {remote_path}")
-    dest = pod.remote(remote_path)
+    name = Path(remote_path).name
+    shutil.copyfile(local, plan.folder / name)
+    (plan.folder / f"{name}.sha256").write_text(f"{digest}  {name}\n", encoding="utf-8")
+    tmp = f"{remote_path}.tmp"
+    say(f"step 4c: --stages-local: copy {local.name} to {tmp} (saved in {plan.folder})")
+    dest = pod.remote(tmp)
     return digest if (pod.copy([str(local)], dest) or pod.copy([str(local)], dest)) else None
 
 
-def local_stages_cmds(plan: Any, remote_path: str, digest: str) -> list[str]:
-    """Return the SHA-256 check command for ``--stages-local``, or ``[]`` when unused."""
+def local_stages_cmds(plan: Any, remote_path: str, digest: str, session: str) -> list[str]:
+    """Verify ``<remote_path>.tmp`` and atomically replace *remote_path* when no chain runs."""
     if not plan.stages_local:
         return []
-    return [f"printf '%s  %s\\n' {digest} {shlex.quote(remote_path)} | sha256sum -c -"]
+    tmp, dst = shlex.quote(f"{remote_path}.tmp"), shlex.quote(remote_path)
+    return [
+        f"if tmux has-session -t {session} 2>/dev/null; then "
+        f"echo 'tmux session {session} already exists'; exit 1; fi; "
+        f"printf '%s  %s\\n' {digest} {tmp} | sha256sum -c - && mv -f {tmp} {dst}"
+    ]
 
 
 def stop_requested(stop: list[Path]) -> bool:

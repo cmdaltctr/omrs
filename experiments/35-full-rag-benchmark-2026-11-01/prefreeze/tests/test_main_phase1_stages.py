@@ -282,6 +282,23 @@ def test_stages_local_copies_local_stages_and_pins_commit_on_resume(tmp_path: Pa
     assert "RESUME=1" in env
     local_bytes = (SCRIPTS / "main_e4b_c1024_stages.txt").read_bytes()
     assert (s.work / "stages.override.txt").read_bytes() == local_bytes
+    assert not (s.work / "stages.override.txt.tmp").exists()
+    scp = s.log("scp.log")
+    assert any("stages.override.txt.tmp" in line for line in scp)
+    folders = sorted((s.root / "experiments" / EXP.name).glob("main-e4b-c1024-*"))
+    assert (folders[0] / "stages.override.txt").read_bytes() == local_bytes
+    assert (folders[0] / "stages.override.txt.sha256").is_file()
+
+    # A second --resume --stages-local moves the override aside and refuses if tmux is alive.
+    _again(s, ["+still running", "+still running"])
+    (s.pod / "alive").touch()
+    sentinel = b"# live chain stages\n"
+    (s.work / "stages.override.txt").write_bytes(sentinel)
+    live = s.run("--stages", "main_e4b_c1024_stages.txt", "--resume", "--stages-local")
+    assert live.returncode == 5, live.stdout + live.stderr
+    assert (s.work / "stages.override.txt").read_bytes() == sentinel
+    assert (folders[0] / "stages.override.txt.attempt1").read_bytes() == local_bytes
+    (s.pod / "alive").unlink()
 
     bad = s.run("--stages", "main_e4b_c1024_stages.txt", "--attach", "--stages-local", "--dry-run")
     assert bad.returncode == 2
