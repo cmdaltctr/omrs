@@ -51,15 +51,15 @@ def flag_values(plan: Any) -> list[str]:
     return values + [f"RESUME_FROM_COMMIT={plan.resume_from}"] * bool(plan.resume_from)
 
 
-def pulled_verdict(outputs: str, hold: str, lost: Sequence[str]) -> str:
-    """Return the PULLED marker verdict: ``ok`` only when final, off-site and stages all pass."""
+def pulled_verdict(outputs: str, hold: str, lost: Sequence[str], *, no_stop: bool = False) -> str:
+    """Return the PULLED marker verdict: ``ok`` on clean stop, ``keep`` with ``--no-stop``."""
     if outputs != "ok":
         return outputs
     if hold:
         return "offsite-not-verified"
     if lost:
         return "stage-not-pulled"
-    return "ok"
+    return "keep" if no_stop else "ok"
 
 
 def write_pulled(pod: Any, pulled: str, verdict: str, say: Callable[[str], None]) -> str:

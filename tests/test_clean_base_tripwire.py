@@ -581,7 +581,8 @@ _CHROMA_DISTS = ("chromadb", "llama-index-vector-stores-chroma")
 # test_pod_test_session_script.py, +1 in test_pod_stage_tarballs.py.
 # +10 (2026-12-08, Exp 35 Phase 1 search timeouts and --stages-local):
 # +9 search-timeout assertions and +1 --stages-local test in test_main_phase1_stages.py.
-_BASE_EXECUTED = 14619
+# +1 (2026-12-08, Exp 35 watcher --no-stop): +1 test in test_main_phase1_stages.py.
+_BASE_EXECUTED = 14620
 # Re-baselined check-embedding-stamp-before-dimension (2026-10-18): 10 new cases
 # (store stamp-first tests and graph embed-step tests). Measured in two clean
 # venvs: 5741 with the web extra, 5091 without; the web extra still adds 650.

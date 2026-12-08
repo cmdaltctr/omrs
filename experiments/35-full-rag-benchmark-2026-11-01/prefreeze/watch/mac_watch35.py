@@ -378,8 +378,12 @@ def dry_run(args: argparse.Namespace, plan: Plan, problems: list[str]) -> int:
         f"6 every {POLL_S} s: ssh {shlex.quote(poll_cmd(0))}; ends: see the runbook",
         f"7 ssh {shlex.quote(WHICH_CMD)}; on 'out': ssh {shlex.quote(PACK_CMD)}",
         f"7 scp {LOG} and the tarball with its .sha256; check; ssh 'printf <verdict> > {PULLED}'",
-        f"7b clean end only: POST {runpod_ssh35.API}{args.pod_id}/action "
-        f"{watch_podstop35.STOP_BODY}, then GET until {watch_podstop35.STOPPED} (3 min max)",
+        (
+            f"7b --no-stop: write 'keep' to {PULLED} and skip RunPod stop API (holds up to 120 min)"
+            if plan.no_stop
+            else f"7b clean end only: POST {runpod_ssh35.API}{args.pod_id}/action "
+            f"{watch_podstop35.STOP_BODY}, then GET until {watch_podstop35.STOPPED} (3 min max)"
+        ),
     ]
     if plan.attach:  # no inputs copy, no session.env, no launch
         remote = [x for x in remote if not x.startswith(("4 ", "5 "))]
@@ -445,9 +449,16 @@ def run(args: argparse.Namespace) -> int:
                      "pulled. Do not delete the pod yet: copy them with scp, or run again with "
                      "--resume (same arguments) to retry the pull")  # fmt: skip
     if outputs == "ok":
-        verdict = watch_stages35.pulled_verdict(outputs, hold, lost)
+        verdict = watch_stages35.pulled_verdict(outputs, hold, lost, no_stop=plan.no_stop)
         marker = watch_stages35.write_pulled(pod, PULLED, verdict, say)
-    if stop == "pending":  # every hold is known now: the Mac stops the pod after a clean end
+    if plan.no_stop:
+        stop = "skipped-no-stop"
+        _hold.append(
+            "--no-stop: pod kept running for next stage file (holds up to 120 min)"
+            if marker == "written"
+            else "--no-stop: keep marker not written; pod retention unconfirmed and may stop itself"
+        )
+    elif stop == "pending":  # every hold is known now: the Mac stops the pod after a clean end
         wait = lambda met, limit, step: wait_for(pod, w, met, limit, step)  # noqa: E731
         clean = reason == "done" and outputs == "ok" and not _hold
         stop = watch_podstop35.finish(
@@ -462,6 +473,8 @@ def run(args: argparse.Namespace) -> int:
         _hold.append(KEEP_TEXT)
     else:
         code = EXIT[reason] if reason != "done" else EXIT["done" if outputs == "ok" else "pull"]
+    if plan.no_stop and marker != "written" and code == EXIT["done"]:
+        code = EXIT["ssh-lost"]
     if lost:
         code = EXIT["pull"] if code == EXIT["done"] else code
         say(f"!!! STAGE_NOT_PULLED: {', '.join(lost)}")
