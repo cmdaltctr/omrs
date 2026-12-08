@@ -305,6 +305,28 @@ def test_stages_local_copies_local_stages_and_pins_commit_on_resume(tmp_path: Pa
     assert "--stages-local cannot be used with --attach" in bad.stdout
 
 
+def test_no_stop_writes_keep_marker_skips_pod_stop_and_works_with_attach(tmp_path: Path) -> None:
+    from test_watch_resume35 import _again
+
+    s = Session(tmp_path, ["+[00:00:01] == a: start (timeout 600s)", "detach"])
+    _with_legal(s)
+    first = s.run("--stages", "main_e4b_c1024_stages.txt", "--no-stop")
+    assert first.returncode == 15, first.stdout + first.stderr
+    assert "--no-stop" in first.stdout
+
+    dry = s.run("--stages", "main_e4b_c1024_stages.txt", "--attach", "--no-stop", "--dry-run")
+    assert dry.returncode == 0, dry.stdout + dry.stderr
+    assert "--no-stop" in dry.stdout
+
+    _again(s, ["done"])
+    res = s.run("--stages", "main_e4b_c1024_stages.txt", "--attach", "--no-stop")
+    assert res.returncode == 0, res.stdout + res.stderr
+    assert (s.work / "PULLED").read_text(encoding="utf-8").strip() == "keep"
+    assert "pod-stop=skipped-no-stop" in res.stdout
+    assert _last(res).startswith(f"KEEP_POD {POD}: --no-stop")
+    assert "DELETE_POD_NOW" not in res.stdout
+
+
 def test_main_stages_refuses_when_legal_files_are_missing(tmp_path: Path) -> None:
     s = Session(tmp_path, ["done"])
     result = s.run("--stages", "main_e8b_c512_stages.txt")

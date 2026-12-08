@@ -37,6 +37,11 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
         action="store_true",
         help="copy local prefreeze/scripts/<stages> to the pod instead of reading from --commit",
     )
+    parser.add_argument(
+        "--no-stop",
+        action="store_true",
+        help="keep pod running after clean finish (writes PULLED=keep, skips RunPod stop API)",
+    )
 
 
 def _sha(path: Path) -> str:
@@ -174,6 +179,7 @@ def attach_command(args: Any) -> str:
     if args.ssh_host:
         words += ["--ssh-host", str(args.ssh_host), "--ssh-port", str(args.ssh_port)]
     words += ["--no-offsite"] * bool(args.no_offsite)
+    words += ["--no-stop"] * bool(getattr(args, "no_stop", False))
     words += ["--keep-pod-on-fail"] * bool(args.keep_pod_on_fail) + ["--attach"]
     return shlex.join(words)
 

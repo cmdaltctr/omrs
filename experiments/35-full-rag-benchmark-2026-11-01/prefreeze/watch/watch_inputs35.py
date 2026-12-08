@@ -114,6 +114,7 @@ class Plan:
     )
     include_legal: bool = False  # auto-on for main_*_stages.txt, or --include-legal
     stages_local: bool = False  # --stages-local: copy local stages file, keep --commit pinned
+    no_stop: bool = False  # --no-stop: write PULLED=keep and skip RunPod stop API on clean finish
     wall_cap_h: float = DEFAULT_WALL_CAP_H
     session_cap: str = ""  # written to session.env when non-empty (36h for main_*_stages.txt)
     repo_url: str = ""
@@ -186,6 +187,7 @@ def prepare(args: argparse.Namespace) -> tuple[list[str], Plan]:
     plan.attach, plan.seed_from = args.attach, args.seed_from
     plan.offsite, plan.pod_id = not args.no_offsite, args.pod_id
     plan.stages_local = bool(getattr(args, "stages_local", False))
+    plan.no_stop = bool(getattr(args, "no_stop", False))
     main_run = is_main_stages(args.stages)
     plan.include_legal = bool(getattr(args, "include_legal", False) or main_run)
     wall = getattr(args, "wall_cap_h", None)
