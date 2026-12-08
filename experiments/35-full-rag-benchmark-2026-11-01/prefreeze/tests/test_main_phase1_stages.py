@@ -326,6 +326,27 @@ def test_no_stop_writes_keep_marker_skips_pod_stop_and_works_with_attach(tmp_pat
     assert _last(res).startswith(f"KEEP_POD {POD}: --no-stop")
     assert "DELETE_POD_NOW" not in res.stdout
 
+    # When writing PULLED=keep fails, exit non-zero and do not claim the pod is retained.
+    fail_dir = tmp_path / "fail_keep"
+    fail_dir.mkdir()
+    s2 = Session(fail_dir, ["done"])
+    _with_legal(s2)
+    ssh_path = s2.tmp / "bin" / "ssh"
+    orig_ssh = ssh_path.read_text(encoding="utf-8")
+    ssh_path.write_text(
+        orig_ssh.replace(
+            'exec bash -c "',
+            'case "$cmd" in *"> /root/exp35-work/PULLED"*) exit 255 ;; esac\nexec bash -c "',
+        ),
+        encoding="utf-8",
+    )
+    fail = s2.run("--stages", "main_e4b_c1024_stages.txt", "--no-stop")
+    assert fail.returncode != 0, fail.stdout + fail.stderr
+    assert "pod-stop=skipped-no-stop" in fail.stdout
+    assert "pulled-marker=not-written" in fail.stdout
+    assert "may stop itself" in _last(fail)
+    assert "DELETE_POD_NOW" not in fail.stdout
+
 
 def test_main_stages_refuses_when_legal_files_are_missing(tmp_path: Path) -> None:
     s = Session(tmp_path, ["done"])

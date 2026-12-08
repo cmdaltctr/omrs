@@ -453,7 +453,11 @@ def run(args: argparse.Namespace) -> int:
         marker = watch_stages35.write_pulled(pod, PULLED, verdict, say)
     if plan.no_stop:
         stop = "skipped-no-stop"
-        _hold.append("--no-stop: pod kept running for next stage file (holds up to 120 min)")
+        _hold.append(
+            "--no-stop: pod kept running for next stage file (holds up to 120 min)"
+            if marker == "written"
+            else "--no-stop: keep marker not written; pod retention unconfirmed and may stop itself"
+        )
     elif stop == "pending":  # every hold is known now: the Mac stops the pod after a clean end
         wait = lambda met, limit, step: wait_for(pod, w, met, limit, step)  # noqa: E731
         clean = reason == "done" and outputs == "ok" and not _hold
@@ -469,6 +473,8 @@ def run(args: argparse.Namespace) -> int:
         _hold.append(KEEP_TEXT)
     else:
         code = EXIT[reason] if reason != "done" else EXIT["done" if outputs == "ok" else "pull"]
+    if plan.no_stop and marker != "written" and code == EXIT["done"]:
+        code = EXIT["ssh-lost"]
     if lost:
         code = EXIT["pull"] if code == EXIT["done"] else code
         say(f"!!! STAGE_NOT_PULLED: {', '.join(lost)}")
