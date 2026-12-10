@@ -1,5 +1,5 @@
 # Experiment 35 Phase 2 single-run baselines: closed-book (own + RAG prompt) and oracle.
-# Run on the warm e8b-c2048 pod (--no-stop) with --commit 496ede91... --stages-local --extra-input p2-meta-e8b-c2048.tgz.
+# Warm pod hand-off on e8b-c2048 (--no-stop): move /root/exp35-work/stage-out aside via SSH (keeping $OUT_DIR/idx intact), then launch fresh without --resume using --commit 496ede91... --stages-local --extra-input p2-meta-e8b-c2048.tgz.
 # Confirmatory mode: run 1 across all 4 datasets, Ragas correctness scored on all 3 baseline folders.
 # Lengthcheck is deferred until after L1/L2 complete Classifier Gate 3 (preregistration section 11.2).
 

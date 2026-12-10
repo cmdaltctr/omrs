@@ -82,6 +82,8 @@ def test_chunk_run_header_seeding_and_fatal_gates(chunk: int, run: int, path: Pa
         assert [s.name for s in stages[3:11]] == SEED_STAGE_NAMES
         assert [s.name for s in stages if s.fatal] == ["setup", "context", "unpack-meta", "gate-g1"]
     else:
+        header = "\n".join(path.read_text(encoding="utf-8").splitlines()[:5])
+        assert "/root/exp35-work/stage-out" in header and "without --resume" in header
         assert stages[3].name == "check-idx"
         assert [s.name for s in stages if s.fatal] == [
             "setup",
@@ -198,6 +200,8 @@ def test_union_across_all_nine_chunk_run_files_covers_entire_phase2_factorial() 
 
 
 def test_baselines_file_covers_closedbook_oracle_and_ragas_for_all_datasets() -> None:
+    header = "\n".join(BASELINES_FILE.read_text(encoding="utf-8").splitlines()[:5])
+    assert "/root/exp35-work/stage-out" in header and "without --resume" in header
     stages, values = _read(BASELINES_FILE)
     by_name = {s.name: s for s in stages}
     assert values == {"SWEEP_GGUF_DIR": "/root/gguf"}

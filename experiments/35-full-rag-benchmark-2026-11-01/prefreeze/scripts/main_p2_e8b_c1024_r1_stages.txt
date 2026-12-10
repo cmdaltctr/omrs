@@ -1,6 +1,6 @@
 # Experiment 35 Phase 2 answer stage for index e8b-c1024, run 1 (5 setups x 4 datasets).
 # Launch pinned to Phase 1 index commit with --stages-local and --extra-input p2-meta-e8b-c1024.tgz.
-# Run 1 seeds stages 04-11 via --seed-from p2-seed-e8b-c1024; reuse the warm pod with --no-stop for runs 2 and 3.
+# Run 1 seeds stages 04-11 via --seed-from p2-seed-e8b-c1024; keep the pod with --no-stop, then move /root/exp35-work/stage-out aside via SSH before launching run 2 fresh without --resume.
 # Confirmatory mode: no --prefreeze, --limit, --corpus-sample or --qids.
 # One run_arms.py call per stage so pod_test_session.sh retries exit 4/5/6 with --resume.
 

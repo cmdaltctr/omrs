@@ -1,6 +1,6 @@
 # Experiment 35 Phase 2 answer stage for index e8b-c512, run 2 (5 setups x 4 datasets).
 # Launch pinned to Phase 1 index commit with --stages-local and --extra-input p2-meta-e8b-c512.tgz.
-# Expects sealed e8b-c512 index already unpacked in $OUT_DIR/idx on the warm pod from run 1.
+# Warm pod hand-off: move /root/exp35-work/stage-out aside via SSH (keeping sealed e8b-c512 index in $OUT_DIR/idx intact), then launch fresh without --resume.
 # Confirmatory mode: no --prefreeze, --limit, --corpus-sample or --qids.
 # One run_arms.py call per stage so pod_test_session.sh retries exit 4/5/6 with --resume.
 
