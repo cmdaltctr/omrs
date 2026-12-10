@@ -240,3 +240,42 @@ def test_gnu_stat_is_used_without_polluting_mode_from_bsd_flag(tmp_path: Path) -
     assert res.returncode == 0, res.stdout + res.stderr
     assert "must be mode 600" not in res.stderr
     assert len(_messages(tmp_path)) == 2  # started + final exit
+
+
+def test_phase2_and_baseline_milestones_send_alerts(tmp_path: Path) -> None:
+    watcher = """#!/usr/bin/env bash
+echo "  pod| [00:01:00] == unpack-meta: ok"
+echo "  pod| [00:02:00] == answer-fb-roff-hoff: ok"
+echo "  pod| [00:03:00] == g1-fb-r4b-hon-t20k: ok"
+echo "  pod| [00:04:00] == gate-g1: ok"
+echo "  pod| [00:05:00] == judge-fs-r4b-hon-t20k: ok"
+echo "  pod| [00:06:00] == ragas-fs-r4b-hon-t20k: ok"
+echo "  pod| [00:07:00] == check-kinds: ok"
+echo "  pod| [00:08:00] == closedbook-fs: ok"
+echo "  pod| [00:09:00] == oracle-fs: ok"
+echo "  pod| [00:10:00] == check-ragas-oracle: ok"
+echo "DELETE_POD_NOW pod321"
+exit 0
+"""
+    _, _, env = _setup(tmp_path, watcher)
+    res = subprocess.run(
+        ["bash", str(SCRIPT), "--pod-id", "pod321", "--stages", "main_p2_e8b_c2048_r1_stages.txt"],
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert res.returncode == 0, res.stdout + res.stderr
+    msgs = _messages(tmp_path)
+    # started + 9 Phase 2/baseline milestones (answer-fb-roff-hoff stays quiet) + final exit.
+    assert len(msgs) == 11, msgs
+    assert "metadata unpacked" in msgs[1]
+    assert "FinanceBench (1/4)" in msgs[2]
+    assert "Gate G1 passed (4/4)" in msgs[3]
+    assert "FreshStack (4/4), starting Ragas" in msgs[4]
+    assert "FreshStack (4/4), starting claim-kinds" in msgs[5]
+    assert "all Phase 2 outputs verified" in msgs[6]
+    assert "closed-book answers done (4/4)" in msgs[7]
+    assert "oracle answers done (4/4)" in msgs[8]
+    assert "all baseline outputs verified" in msgs[9]
+    assert "DELETE_POD_NOW pod321" in msgs[10] and "exit=0" in msgs[10]

@@ -88,7 +88,7 @@ maybe_milestone() {
   local line="$1"
   case "$line" in
     *"== setup: ok"*)
-      notify "Exp35 ${STAGES} (${POD_ID}): setup passed, starting index builds" ;;
+      notify "Exp35 ${STAGES} (${POD_ID}): setup passed" ;;
     *"== seal-fb: ok"*)
       notify "Exp35 ${STAGES} (${POD_ID}): seal-fb done (1/4 datasets indexed)" ;;
     *"== seal-legal: ok"*)
@@ -109,6 +109,44 @@ maybe_milestone() {
       notify "Exp35 ${STAGES} (${POD_ID}): g2-cmp-fs passed, starting searches" ;;
     *"== check-search: ok"*)
       notify "Exp35 ${STAGES} (${POD_ID}): all 32 searches verified, packing final outputs" ;;
+    *"== unpack-meta: ok"*)
+      notify "Exp35 ${STAGES} (${POD_ID}): metadata unpacked, starting answers" ;;
+    *"== g1-fb-r4b-hon-t20k: ok"*)
+      notify "Exp35 ${STAGES} (${POD_ID}): answers + G1 done for FinanceBench (1/4)" ;;
+    *"== g1-legal-r4b-hon-t20k: ok"*)
+      notify "Exp35 ${STAGES} (${POD_ID}): answers + G1 done for Legal (2/4)" ;;
+    *"== g1-bio-r4b-hon-t20k: ok"*)
+      notify "Exp35 ${STAGES} (${POD_ID}): answers + G1 done for BioASQ (3/4)" ;;
+    *"== gate-g1: ok"*)
+      notify "Exp35 ${STAGES} (${POD_ID}): all 20 answers + Gate G1 passed (4/4), starting claim judges" ;;
+    *"== judge-fb-r4b-hon-t20k: ok"*)
+      notify "Exp35 ${STAGES} (${POD_ID}): claim judges done for FinanceBench (1/4)" ;;
+    *"== judge-legal-r4b-hon-t20k: ok"*)
+      notify "Exp35 ${STAGES} (${POD_ID}): claim judges done for Legal (2/4)" ;;
+    *"== judge-bio-r4b-hon-t20k: ok"*)
+      notify "Exp35 ${STAGES} (${POD_ID}): claim judges done for BioASQ (3/4)" ;;
+    *"== judge-fs-r4b-hon-t20k: ok"*)
+      notify "Exp35 ${STAGES} (${POD_ID}): claim judges done for FreshStack (4/4), starting Ragas" ;;
+    *"== ragas-fb-r4b-hon-t20k: ok"*)
+      notify "Exp35 ${STAGES} (${POD_ID}): Ragas done for FinanceBench (1/4)" ;;
+    *"== ragas-legal-r4b-hon-t20k: ok"*)
+      notify "Exp35 ${STAGES} (${POD_ID}): Ragas done for Legal (2/4)" ;;
+    *"== ragas-bio-r4b-hon-t20k: ok"*)
+      notify "Exp35 ${STAGES} (${POD_ID}): Ragas done for BioASQ (3/4)" ;;
+    *"== ragas-fs-r4b-hon-t20k: ok"*)
+      notify "Exp35 ${STAGES} (${POD_ID}): Ragas done for FreshStack (4/4), starting claim-kinds" ;;
+    *"== check-kinds: ok"*)
+      notify "Exp35 ${STAGES} (${POD_ID}): all Phase 2 outputs verified, packing final archive" ;;
+    *"== closedbook-fs: ok"*)
+      notify "Exp35 ${STAGES} (${POD_ID}): closed-book answers done (4/4), starting oracle" ;;
+    *"== oracle-fs: ok"*)
+      notify "Exp35 ${STAGES} (${POD_ID}): oracle answers done (4/4), starting Ragas" ;;
+    *"== ragas-cbown-fs: ok"*)
+      notify "Exp35 ${STAGES} (${POD_ID}): Ragas done for closedbook-own (1/3)" ;;
+    *"== ragas-cbrag-fs: ok"*)
+      notify "Exp35 ${STAGES} (${POD_ID}): Ragas done for closedbook-rag (2/3)" ;;
+    *"== check-ragas-oracle: ok"*)
+      notify "Exp35 ${STAGES} (${POD_ID}): all baseline outputs verified, packing final archive" ;;
   esac
 }
 
