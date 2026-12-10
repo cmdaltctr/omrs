@@ -78,21 +78,35 @@ def test_chunk_run_header_seeding_and_fatal_gates(chunk: int, run: int, path: Pa
     stages, values = _read(path)
     assert values == {"SWEEP_GGUF_DIR": "/root/gguf"}
     assert [s.name for s in stages[:3]] == ["setup", "context", "gpulog"]
+    g1_names = [s.name for s in stages if s.name.startswith("g1-")]
+    assert len(g1_names) == 20
     if run == 1:
         assert [s.name for s in stages[3:11]] == SEED_STAGE_NAMES
-        assert [s.name for s in stages if s.fatal] == ["setup", "context", "unpack-meta", "gate-g1"]
+        assert [s.name for s in stages if s.fatal] == [
+            "setup",
+            "context",
+            "unpack-meta",
+            *g1_names,
+            "gate-g1",
+        ]
     else:
         header = "\n".join(path.read_text(encoding="utf-8").splitlines()[:5])
         assert "/root/exp35-work/stage-out" in header and "without --resume" in header
+        assert f"p2-seed-e8b-c{chunk}" in header
+        if run == 2 or (chunk == 2048 and run == 3):
+            assert "--no-stop" in header
         assert stages[3].name == "check-idx"
         assert [s.name for s in stages if s.fatal] == [
             "setup",
             "context",
             "check-idx",
             "unpack-meta",
+            *g1_names,
             "gate-g1",
         ]
-    assert f"p2-meta-e8b-c{chunk}.tgz" in next(s.command for s in stages if s.name == "unpack-meta")
+    unpack_cmd = next(s.command for s in stages if s.name == "unpack-meta")
+    assert f"p2-meta-e8b-c{chunk}.tgz" in unpack_cmd
+    assert f"*/search/e8b-c{chunk}-*/run1/search.jsonl" in unpack_cmd
 
 
 @EACH_P2
@@ -106,7 +120,7 @@ def test_every_phase2_runner_call_is_confirmatory_single_call_with_pinned_hosts(
         "closedbook": ("--answer-concurrency", "16"),
         "oracle": ("--answer-concurrency", "16"),
         "judge": ("--chat-concurrency", "4"),
-        "ragas": ("--ragas-concurrency", "32"),
+        "ragas": ("--ragas-concurrency", "16"),
         "claimkinds": ("--classify-concurrency", "16"),
     }
     for call, args in runs:
@@ -202,6 +216,7 @@ def test_union_across_all_nine_chunk_run_files_covers_entire_phase2_factorial() 
 def test_baselines_file_covers_closedbook_oracle_and_ragas_for_all_datasets() -> None:
     header = "\n".join(BASELINES_FILE.read_text(encoding="utf-8").splitlines()[:5])
     assert "/root/exp35-work/stage-out" in header and "without --resume" in header
+    assert "p2-seed-e8b-c2048" in header
     stages, values = _read(BASELINES_FILE)
     by_name = {s.name: s for s in stages}
     assert values == {"SWEEP_GGUF_DIR": "/root/gguf"}
@@ -243,7 +258,7 @@ def test_phase2_timeouts_cover_measured_r4b_and_ragas_runtimes(
         "answer-bio-r4b-hon-t20k": 4 * 3600,
         "answer-fs-r4b-hon": 3 * 3600,
         "judge-bio-r4b-hon": 3 * 3600,
-        "ragas-bio-r4b-hon": 5 * 3600,
+        "ragas-bio-r4b-hon": 6 * 3600,
         "ragas-fs-r4b-hon": 3 * 3600,
     }
     for name, floor_s in floors.items():
