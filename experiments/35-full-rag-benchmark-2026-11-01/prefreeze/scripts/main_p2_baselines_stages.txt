@@ -1,0 +1,50 @@
+# Experiment 35 Phase 2 single-run baselines: closed-book (own + RAG prompt) and oracle.
+# Run on the warm e8b-c2048 pod (--no-stop) with --commit 496ede91... --stages-local --extra-input p2-meta-e8b-c2048.tgz.
+# Confirmatory mode: run 1 across all 4 datasets, Ragas correctness scored on all 3 baseline folders.
+# Lengthcheck is deferred until after L1/L2 complete Classifier Gate 3 (preregistration section 11.2).
+
+SWEEP_GGUF_DIR=/root/gguf
+
+# 1. Setup, context check and GPU log.
+!setup@60m bash prefreeze/scripts/pod_setup35.sh --commit "$COMMIT" --inputs $WORK/inputs --passages-dir $WORK/passages --ragas-venv $WORK/ragas-venv --ref-venv /root/exp35-ref-venv
+!context@5m uv run --no-sync python harness/context35.py > "$OUT_DIR/context35.json"
+gpulog@1m nohup nvidia-smi --query-gpu=timestamp,memory.used,memory.total,utilization.gpu --format=csv -lms 1000 > "$OUT_DIR/gpu.csv" 2>&1 & echo $! >> "$BACKGROUND_PIDS"
+
+# 2. Verify sealed e8b-c2048 environment record and unpack Half B metadata.
+!check-idx@5m test -f "$OUT_DIR/idx/environment.json" && uv run --no-sync python prefreeze/checks/verify35.py expect "$OUT_DIR/idx/*/e8b-c2048/index-fingerprint.json" --count 4 tokenizer.sha256=83cdf8c3a34f68862319cb1810ee7b1e2c0a44e0864ae930194ddb76bb7feb8d tokenizer.revision=5cf2132abc99cad020ac570b19d031efec650f2b
+!unpack-meta@5m mkdir -p "$OUT_DIR/ans" && tar -xzf $WORK/inputs/p2-meta-e8b-c2048.tgz -C "$OUT_DIR/ans" && test -f "$OUT_DIR/ans/selection.json" && test -f "$OUT_DIR/ans/osf-timestamp.json"
+
+# 3. Closed-book answers (writes both closedbook-own and closedbook-rag, run 1).
+closedbook-fb@30m uv run --no-sync python run_arms.py --dataset financebench --setup e8b-c2048-r4b-hon --stage closedbook --run 1 --index-from "$OUT_DIR/idx" --out-dir "$OUT_DIR/ans" --local-dir /root/exp35-local --answer-host deepinfra/fp8 --answer-concurrency 16
+closedbook-legal@30m uv run --no-sync python run_arms.py --dataset legal --setup e8b-c2048-r4b-hon --stage closedbook --run 1 --passages-dir $WORK/passages --index-from "$OUT_DIR/idx" --out-dir "$OUT_DIR/ans" --local-dir /root/exp35-local --answer-host deepinfra/fp8 --answer-concurrency 16
+closedbook-bio@45m uv run --no-sync python run_arms.py --dataset bioasq --setup e8b-c2048-r4b-hon --stage closedbook --run 1 --passages-dir $WORK/passages --index-from "$OUT_DIR/idx" --out-dir "$OUT_DIR/ans" --local-dir /root/exp35-local --answer-host deepinfra/fp8 --answer-concurrency 16
+closedbook-fs@30m uv run --no-sync python run_arms.py --dataset freshstack --setup e8b-c2048-r4b-hon --stage closedbook --run 1 --passages-dir $WORK/passages --index-from "$OUT_DIR/idx" --out-dir "$OUT_DIR/ans" --local-dir /root/exp35-local --answer-host deepinfra/fp8 --answer-concurrency 16
+
+# 4. Oracle answers (gold units capped at 20,480 tokens, run 1).
+oracle-fb@30m uv run --no-sync python run_arms.py --dataset financebench --setup e8b-c2048-r4b-hon --stage oracle --run 1 --index-from "$OUT_DIR/idx" --out-dir "$OUT_DIR/ans" --local-dir /root/exp35-local --answer-host deepinfra/fp8 --answer-concurrency 16
+oracle-legal@30m uv run --no-sync python run_arms.py --dataset legal --setup e8b-c2048-r4b-hon --stage oracle --run 1 --passages-dir $WORK/passages --index-from "$OUT_DIR/idx" --out-dir "$OUT_DIR/ans" --local-dir /root/exp35-local --answer-host deepinfra/fp8 --answer-concurrency 16
+oracle-bio@45m uv run --no-sync python run_arms.py --dataset bioasq --setup e8b-c2048-r4b-hon --stage oracle --run 1 --passages-dir $WORK/passages --index-from "$OUT_DIR/idx" --out-dir "$OUT_DIR/ans" --local-dir /root/exp35-local --answer-host deepinfra/fp8 --answer-concurrency 16
+oracle-fs@30m uv run --no-sync python run_arms.py --dataset freshstack --setup e8b-c2048-r4b-hon --stage oracle --run 1 --passages-dir $WORK/passages --index-from "$OUT_DIR/idx" --out-dir "$OUT_DIR/ans" --local-dir /root/exp35-local --answer-host deepinfra/fp8 --answer-concurrency 16
+
+# 5. Ragas scoring on closedbook-own, closedbook-rag and oracle (concurrency 32).
+ragas-cbown-fb@60m uv run --no-sync python run_arms.py --dataset financebench --setup e8b-c2048-r4b-hon --stage ragas --answers closedbook-own --run 1 --index-from "$OUT_DIR/idx" --out-dir "$OUT_DIR/ans" --local-dir /root/exp35-local --ragas-host deepinfra/bf16 --ragas-venv $WORK/ragas-venv --ragas-concurrency 32
+ragas-cbown-legal@45m uv run --no-sync python run_arms.py --dataset legal --setup e8b-c2048-r4b-hon --stage ragas --answers closedbook-own --run 1 --passages-dir $WORK/passages --index-from "$OUT_DIR/idx" --out-dir "$OUT_DIR/ans" --local-dir /root/exp35-local --ragas-host deepinfra/bf16 --ragas-venv $WORK/ragas-venv --ragas-concurrency 32
+ragas-cbown-bio@3h uv run --no-sync python run_arms.py --dataset bioasq --setup e8b-c2048-r4b-hon --stage ragas --answers closedbook-own --run 1 --passages-dir $WORK/passages --index-from "$OUT_DIR/idx" --out-dir "$OUT_DIR/ans" --local-dir /root/exp35-local --ragas-host deepinfra/bf16 --ragas-venv $WORK/ragas-venv --ragas-concurrency 32
+ragas-cbown-fs@90m uv run --no-sync python run_arms.py --dataset freshstack --setup e8b-c2048-r4b-hon --stage ragas --answers closedbook-own --run 1 --passages-dir $WORK/passages --index-from "$OUT_DIR/idx" --out-dir "$OUT_DIR/ans" --local-dir /root/exp35-local --ragas-host deepinfra/bf16 --ragas-venv $WORK/ragas-venv --ragas-concurrency 32
+ragas-cbrag-fb@60m uv run --no-sync python run_arms.py --dataset financebench --setup e8b-c2048-r4b-hon --stage ragas --answers closedbook-rag --run 1 --index-from "$OUT_DIR/idx" --out-dir "$OUT_DIR/ans" --local-dir /root/exp35-local --ragas-host deepinfra/bf16 --ragas-venv $WORK/ragas-venv --ragas-concurrency 32
+ragas-cbrag-legal@45m uv run --no-sync python run_arms.py --dataset legal --setup e8b-c2048-r4b-hon --stage ragas --answers closedbook-rag --run 1 --passages-dir $WORK/passages --index-from "$OUT_DIR/idx" --out-dir "$OUT_DIR/ans" --local-dir /root/exp35-local --ragas-host deepinfra/bf16 --ragas-venv $WORK/ragas-venv --ragas-concurrency 32
+ragas-cbrag-bio@3h uv run --no-sync python run_arms.py --dataset bioasq --setup e8b-c2048-r4b-hon --stage ragas --answers closedbook-rag --run 1 --passages-dir $WORK/passages --index-from "$OUT_DIR/idx" --out-dir "$OUT_DIR/ans" --local-dir /root/exp35-local --ragas-host deepinfra/bf16 --ragas-venv $WORK/ragas-venv --ragas-concurrency 32
+ragas-cbrag-fs@90m uv run --no-sync python run_arms.py --dataset freshstack --setup e8b-c2048-r4b-hon --stage ragas --answers closedbook-rag --run 1 --passages-dir $WORK/passages --index-from "$OUT_DIR/idx" --out-dir "$OUT_DIR/ans" --local-dir /root/exp35-local --ragas-host deepinfra/bf16 --ragas-venv $WORK/ragas-venv --ragas-concurrency 32
+ragas-oracle-fb@2h uv run --no-sync python run_arms.py --dataset financebench --setup e8b-c2048-r4b-hon --stage ragas --answers oracle --run 1 --index-from "$OUT_DIR/idx" --out-dir "$OUT_DIR/ans" --local-dir /root/exp35-local --ragas-host deepinfra/bf16 --ragas-venv $WORK/ragas-venv --ragas-concurrency 32
+ragas-oracle-legal@90m uv run --no-sync python run_arms.py --dataset legal --setup e8b-c2048-r4b-hon --stage ragas --answers oracle --run 1 --passages-dir $WORK/passages --index-from "$OUT_DIR/idx" --out-dir "$OUT_DIR/ans" --local-dir /root/exp35-local --ragas-host deepinfra/bf16 --ragas-venv $WORK/ragas-venv --ragas-concurrency 32
+ragas-oracle-bio@5h uv run --no-sync python run_arms.py --dataset bioasq --setup e8b-c2048-r4b-hon --stage ragas --answers oracle --run 1 --passages-dir $WORK/passages --index-from "$OUT_DIR/idx" --out-dir "$OUT_DIR/ans" --local-dir /root/exp35-local --ragas-host deepinfra/bf16 --ragas-venv $WORK/ragas-venv --ragas-concurrency 32
+ragas-oracle-fs@3h uv run --no-sync python run_arms.py --dataset freshstack --setup e8b-c2048-r4b-hon --stage ragas --answers oracle --run 1 --passages-dir $WORK/passages --index-from "$OUT_DIR/idx" --out-dir "$OUT_DIR/ans" --local-dir /root/exp35-local --ragas-host deepinfra/bf16 --ragas-venv $WORK/ragas-venv --ragas-concurrency 32
+
+# 6. Read-only verification checks and router logs.
+check-cbown@5m uv run --no-sync python prefreeze/checks/verify35.py expect "$OUT_DIR/ans/*/closedbook-own/e8b-c2048-r4b-hon/run1/.done-answer.json" --count 4 'closed_missing=[]'
+check-cbrag@5m uv run --no-sync python prefreeze/checks/verify35.py expect "$OUT_DIR/ans/*/closedbook-rag/e8b-c2048-r4b-hon/run1/.done-answer.json" --count 4 'closed_missing=[]'
+check-oracle@5m uv run --no-sync python prefreeze/checks/verify35.py expect "$OUT_DIR/ans/*/oracle/e8b-c2048-r4b-hon/run1/.done-answer.json" --count 4 'closed_missing=[]'
+check-finish@5m uv run --no-sync python prefreeze/checks/verify35.py finish "$OUT_DIR/ans/*/closedbook-*/e8b-c2048-r4b-hon/run1/answer.jsonl" "$OUT_DIR/ans/*/oracle/e8b-c2048-r4b-hon/run1/answer.jsonl" --cap 2048 --out "$OUT_DIR/ans/finish-reasons-baselines.json"
+check-ragas@5m uv run --no-sync python prefreeze/checks/verify35.py expect "$OUT_DIR/ans/*/closedbook-*/e8b-c2048-r4b-hon/run1/.done-ragas.json" --count 8 'unjudged_open={}'
+check-ragas-oracle@5m uv run --no-sync python prefreeze/checks/verify35.py expect "$OUT_DIR/ans/*/oracle/e8b-c2048-r4b-hon/run1/.done-ragas.json" --count 4 'unjudged_open={}'
+collect@5m mkdir -p "$OUT_DIR/router-logs" && cd /root/exp35-local && find . -name server.log -print0 | tar --null -T - -cf - | tar -xmf - -C "$OUT_DIR/router-logs"
