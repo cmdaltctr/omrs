@@ -584,7 +584,9 @@ _CHROMA_DISTS = ("chromadb", "llama-index-vector-stores-chroma")
 # +1 (2026-12-08, Exp 35 watcher --no-stop): +1 test in test_main_phase1_stages.py.
 # +50 (2026-12-10, Exp 35 Phase 2 answer stage files and Telegram milestones):
 # +49 tests in test_main_phase2_stages.py, +1 test in test_watch_notify35.py.
-_BASE_EXECUTED = 14670
+# +8 (2026-12-11, Exp 35 JSONL U+2028/U+2029 line-splitting and base commit compat fix):
+# +8 tests in test_experiment35_jsonl_and_commit_compat.py.
+_BASE_EXECUTED = 14678
 # Re-baselined check-embedding-stamp-before-dimension (2026-10-18): 10 new cases
 # (store stamp-first tests and graph embed-step tests). Measured in two clean
 # venvs: 5741 with the web extra, 5091 without; the web extra still adds 650.

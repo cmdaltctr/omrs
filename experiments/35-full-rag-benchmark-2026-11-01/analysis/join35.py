@@ -56,7 +56,12 @@ for _folder in (EXP_DIR.parents[1], EXP_DIR):
         sys.path.insert(0, str(_folder))
 
 from harness import arms, budget35, datasets35  # noqa: E402
-from harness.outputs35 import Layout, read_rows, write_json  # noqa: E402
+from harness.outputs35 import (  # noqa: E402
+    COMPATIBLE_BASE_COMMITS,
+    Layout,
+    read_rows,
+    write_json,
+)
 from labelling import kindgate35  # noqa: E402
 
 from analysis import joinscores35, scoring35  # noqa: E402
@@ -78,10 +83,10 @@ def merge_records(experiment: Path, pods: Iterable[Path]) -> int:
     """
     target = experiment / RECORDS
     text = target.read_text(encoding="utf-8") if target.exists() else ""
-    held = {line.strip() for line in text.splitlines() if line.strip()}
+    held = {line.strip() for line in text.split("\n") if line.strip()}
     new: dict[str, datetime] = {}
     for pod in pods:
-        for line in Path(pod).read_text(encoding="utf-8").splitlines():
+        for line in Path(pod).read_text(encoding="utf-8").split("\n"):
             line = line.strip()
             if line and line not in held and line not in new:
                 new[line] = RunRecord.model_validate_json(line).started_at
@@ -112,6 +117,37 @@ def _records(experiment: Path, smoke: bool) -> set[tuple[str, str, str, int]]:
 def _marker(folder: Path, stage: str) -> dict[str, Any] | None:
     path = folder / f".done-{stage}.json"
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+
+
+def _commits_match(values: Sequence[Any]) -> bool:
+    if len(set(values)) <= 1:
+        return True
+    if not all(isinstance(v, str) and bool(v) for v in values):
+        return False
+    return len({v for v in values if v not in COMPATIBLE_BASE_COMMITS}) <= 1
+
+
+def _dict_differences(dicts: Sequence[Mapping[str, Any]]) -> list[str]:
+    if not dicts:
+        return []
+    first = dicts[0]
+    all_fields = sorted({f for d in dicts for f in d})
+    differ: list[str] = []
+    for field in all_fields:
+        vals = [d.get(field) for d in dicts]
+        if field == "harness_commit":
+            if not _commits_match(vals):
+                differ.append(field)
+        elif field == "index_config" and all(isinstance(v, Mapping) for v in vals):
+            if _dict_differences(vals):
+                differ.append(field)
+        elif any(v != first.get(field) for v in vals[1:]):
+            differ.append(field)
+    return differ
+
+
+def _key_differences(by_run: Mapping[int, Mapping[str, Any]]) -> list[str]:
+    return _dict_differences([by_run[r] for r in sorted(by_run)])
 
 
 class _Join:
@@ -192,10 +228,7 @@ class _Join:
             if folder.is_dir():
                 self.run(where, folder, (dataset, setup, "answer", run))
         for name, by_run in keys.items():
-            first = by_run[min(by_run)]
-            fields = sorted(
-                {f for v in by_run.values() for f in {*v, *first} if v.get(f) != first.get(f)}
-            )
+            fields = _key_differences(by_run)
             if fields or len(by_run) != len(runs):
                 where = ", ".join(fields) or "runs"
                 self.failures.append(f"{dataset}/{setup}: {name} differs across runs in {where}")

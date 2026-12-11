@@ -53,6 +53,14 @@ ERROR_CAP = 3
 """Errors (not rate limits, not out of credit) that close an item as missing."""
 
 
+def _dump_line(record: Mapping[str, Any]) -> str:
+    return (
+        json.dumps(record, ensure_ascii=False, default=str)
+        .replace("\u2028", "\\u2028")
+        .replace("\u2029", "\\u2029")
+    )
+
+
 def read_lines(path: Path) -> list[dict[str, Any]]:
     """Return the lines of *path*; drop a last line that a stop cut part-way."""
     if not path.exists():
@@ -63,14 +71,14 @@ def read_lines(path: Path) -> list[dict[str, Any]]:
         tmp = path.with_name(path.name + ".tmp")
         tmp.write_text(text, encoding="utf-8")
         tmp.replace(path)
-    return [json.loads(line) for line in text.splitlines() if line.strip()]
+    return [json.loads(line) for line in text.split("\n") if line.strip()]
 
 
 def append_line(path: Path, record: Mapping[str, Any]) -> None:
     """Append *record* as one JSON line to *path*; flush and sync it before returning."""
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a", encoding="utf-8") as handle:
-        handle.write(json.dumps(record, ensure_ascii=False, default=str) + "\n")
+        handle.write(_dump_line(record) + "\n")
         handle.flush()
         os.fsync(handle.fileno())
 

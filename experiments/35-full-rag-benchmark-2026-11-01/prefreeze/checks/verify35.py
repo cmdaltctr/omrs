@@ -239,7 +239,7 @@ def finish(args: argparse.Namespace) -> int:
     if not paths:
         say(f"[finish] no answer file matches {' '.join(args.paths)}")
     for path in paths:
-        rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line]
+        rows = [json.loads(line) for line in path.read_text(encoding="utf-8").split("\n") if line]
         reasons: dict[str, int] = {}
         for row in rows:
             if row.get("missing"):

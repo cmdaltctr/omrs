@@ -160,14 +160,15 @@ def run_rejudge(
 
 
 def _read_jsonl(path: Path) -> list[dict[str, Any]]:
-    lines = path.read_text(encoding="utf-8").splitlines()
+    lines = path.read_text(encoding="utf-8").split("\n")
     return [json.loads(line) for line in lines if line.strip()]
 
 
 def _write_lines(path: Path, lines: Sequence[str]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(path.name + ".tmp")
-    tmp.write_text("".join(line + "\n" for line in lines), encoding="utf-8")
+    escaped = (line.replace("\u2028", "\\u2028").replace("\u2029", "\\u2029") for line in lines)
+    tmp.write_text("".join(line + "\n" for line in escaped), encoding="utf-8")
     tmp.replace(path)
 
 
