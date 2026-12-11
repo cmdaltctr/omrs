@@ -879,6 +879,20 @@
       "before_first_run": true,
       "summary": "Operational-commit boundary for section 20 (owner decision, 2026-12-07), before the OSF registration was submitted and before any measured run. Clarifies that study deviations cover changes to the study design, OMRS code (src/omrs/), evaluation harness (run_arms.py, harness/, analysis/), models, prompts, seeds, datasets, or label guidelines; operational commits that change no registered gate, measurement, setup, or study input and touch none of those components (such as watcher or notification scripts, shutdown guards, documentation, or recording the OSF link) are not study deviations, whereas any stage-command edit changing a registered gate (section 15), dataset, setup, or measurement still requires a deviation entry. All operational commits remain in public git history, and each run record logs the exact commit SHA run. No hypothesis, contrast row, Holm family, test, threshold, seed, pass mark, budget, prompt, data file, OMRS code path, or harness scoring path changes. Frozen hashes of preregistration.md and protocol.md updated (re-freeze).",
       "where": "preregistration.md (Date, History, freeze row, section 20); protocol.md (header, section 0.25); plan.json frozen"
+    },
+    {
+      "id": "A22",
+      "date": "2026-12-11",
+      "before_first_run": false,
+      "summary": "Post-freeze bug-fix deviation (section 20; PR #255, commit 24ff4463a912bd8cddaf2a9521ec0bae67aadd01; Zenodo v1.1.0 DOI 10.5281/zenodo.25094014 under concept 10.5281/zenodo.25061849). BioASQ passages retrieved on -t20k contain literal Unicode paragraph separators (U+2029), which caused Python str.splitlines() to split valid single-line JSONL records when reading answer.jsonl. Switched Experiment 35 JSONL readers to strict LF split('\\n'), escaped U+2028/U+2029 on JSONL writes, and allowed resuming sealed Phase 1 indexes and finished Phase 2 Run 1 setups from base commit 496ede914fd31db1b9c683815943aed6ae52467e while keeping all settings, runtime, prompt, seed, and question-ID checks identical. Applied during Phase 2 Run 1 before any answer, judge, Ragas, or claim-kind scores were computed or inspected. Effect on claims: none.",
+      "where": "harness/outputs35.py; harness/release35.py; analysis/join35.py; analysis/select35.py; analysis/searchcost35.py; prefreeze/checks/verify35.py; experiments/_lib/ordered_rows.py; experiments/_lib/release_check.py; experiments/_lib/trace.py"
+    },
+    {
+      "id": "A23",
+      "date": "2026-12-11",
+      "before_first_run": false,
+      "summary": "Post-freeze bug-fix deviation (section 20; Zenodo v1.2.0 under concept 10.5281/zenodo.25061849). On e8b setups, arms.settings_values only registered setup.embed_role (embedding-8b) in llamacpp_models, whereas stage_roles(..., 'ragas', ...) and ragas35.py require the pinned 4B embedder (embedding-baseline-4b), causing Ragas stages to fail immediately with ModelUnavailable (model-not-listed) before any paid Ragas call was sent. Passed stage=args.stage into arms.settings_values so stage == 'ragas' registers embedding-baseline-4b in llamacpp_models (excluded from settings_sha256, leaving every settings, runtime, prompt, seed, and question-ID hash unchanged), added A22 commit 24ff4463a912bd8cddaf2a9521ec0bae67aadd01 to COMPATIBLE_BASE_COMMITS, and allowed comma-separated SHAs in RESUME_FROM_COMMIT so pods with mixed 496ede91/24ff4463 stage tarballs resume cleanly without overwriting completed tarballs. Applied during Phase 2 Run 1 before any Ragas score was computed or inspected. Effect on claims: none.",
+      "where": "harness/arms.py; run_arms.py; harness/outputs35.py; prefreeze/scripts/stage_pack35.sh; prefreeze/scripts/pod_test_session.sh; prefreeze/watch/watch_inputs35.py; plan.json amendments"
     }
   ]
 }

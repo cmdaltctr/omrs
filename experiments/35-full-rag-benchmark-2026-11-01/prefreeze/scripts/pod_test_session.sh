@@ -475,8 +475,8 @@ finish() {
 main() {
   [ -n "$WORK" ] || refuse "WORK is not set. Set it to the container-disk work folder (for example /root/exp35-work). This script never uses /workspace as a default."
   need OUT_DIR STAGES_FILE
-  [ -z "${RESUME_FROM_COMMIT:-}" ] || [[ $RESUME_FROM_COMMIT =~ ^[0-9a-f]{40}$ ]] \
-    || refuse "RESUME_FROM_COMMIT must be the full 40-character commit SHA (lower-case hex)"
+  [ -z "${RESUME_FROM_COMMIT:-}" ] || [[ $RESUME_FROM_COMMIT =~ ^[0-9a-f]{40}(,[0-9a-f]{40})*$ ]] \
+    || refuse "RESUME_FROM_COMMIT must be one or more comma-separated 40-character commit SHAs (lower-case hex)"
   RUN_COMMIT="$(git -C "$EXP35" rev-parse HEAD 2>/dev/null)" \
     || refuse "cannot read the commit of the repository at $EXP35 (git rev-parse HEAD failed)"
   precheck

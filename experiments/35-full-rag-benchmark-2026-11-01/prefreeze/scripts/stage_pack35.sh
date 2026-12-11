@@ -110,7 +110,7 @@ commit_verdict() {
   [ ! -f "$1.commit" ] || read -r TAR_COMMIT <"$1.commit" || true
   if [ "$TAR_COMMIT" = "$RUN_COMMIT" ]; then
     VERDICT=same
-  elif [ -n "$TAR_COMMIT" ] && [ "$TAR_COMMIT" = "${RESUME_FROM_COMMIT:-}" ]; then
+  elif [ -n "$TAR_COMMIT" ] && [[ ",${RESUME_FROM_COMMIT:-}," == *",$TAR_COMMIT,"* ]]; then
     VERDICT=override
   else
     VERDICT=other
