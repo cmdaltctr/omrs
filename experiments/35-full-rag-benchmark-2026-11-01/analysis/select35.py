@@ -229,7 +229,7 @@ def _half_a_records(out_dir: Path) -> list[dict[str, Any]]:
     return [
         json.loads(line)
         for path in sorted((out_dir / "scores" / "A").glob("*/*.jsonl"))
-        for line in path.read_text(encoding="utf-8").splitlines()
+        for line in path.read_text(encoding="utf-8").split("\n")
         if line.strip()
     ]
 

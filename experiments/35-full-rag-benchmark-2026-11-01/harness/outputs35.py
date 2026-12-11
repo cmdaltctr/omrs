@@ -49,6 +49,31 @@ CONFIG_FIELDS = (
 )
 """The configuration fields of a stage key, also kept in the done-marker."""
 
+#: Earlier main-run commits whose sealed indexes and stage keys remain compatible
+#: across post-freeze harness bug-fix deviations (section 20: JSONL line-splitting
+#: fix for Unicode U+2028/U+2029). All settings, runtime, prompt, seed and qid
+#: hashes must still match identically.
+COMPATIBLE_BASE_COMMITS: frozenset[str] = frozenset(
+    {
+        "496ede914fd31db1b9c683815943aed6ae52467e",
+    }
+)
+
+
+def commits_compatible(found: Any, want: Any) -> bool:
+    """Return True when *found* matches *want* or is a compatible base commit."""
+    if found == want:
+        return True
+    return found in COMPATIBLE_BASE_COMMITS and isinstance(want, str) and bool(want)
+
+
+def _dump_jsonl_line(row: Mapping[str, Any]) -> str:
+    return (
+        json.dumps(row, ensure_ascii=False, default=str)
+        .replace("\u2028", "\\u2028")
+        .replace("\u2029", "\\u2029")
+    )
+
 
 class StageFileExistsError(RuntimeError):
     """A stage file exists and ``--resume`` is not set."""
@@ -231,7 +256,18 @@ def write_json(path: Path, value: Any) -> None:
 
 
 def _differences(found: Mapping[str, Any], key: Mapping[str, Any]) -> list[str]:
-    return [name for name in key if found.get(name) != key.get(name)]
+    differ: list[str] = []
+    for name in key:
+        got, want = found.get(name), key.get(name)
+        if name == "harness_commit":
+            if not commits_compatible(got, want):
+                differ.append(name)
+        elif name == "index_config" and isinstance(got, Mapping) and isinstance(want, Mapping):
+            if _differences(got, want):
+                differ.append(name)
+        elif got != want:
+            differ.append(name)
+    return differ
 
 
 def check_stage_key(folder: Path, stage: str, key: Mapping[str, Any]) -> None:
@@ -344,7 +380,7 @@ class RowFile:
         """Return every row written so far."""
         if not self.path.exists():
             return []
-        lines = self.path.read_text(encoding="utf-8").splitlines()
+        lines = self.path.read_text(encoding="utf-8").split("\n")
         return [json.loads(line) for line in lines if line.strip()]
 
     def done_ids(self, field: str) -> set[str]:
@@ -355,7 +391,7 @@ class RowFile:
         """Append one row; flush and sync it."""
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with self.path.open("a", encoding="utf-8") as handle:
-            handle.write(json.dumps(row, ensure_ascii=False, default=str) + "\n")
+            handle.write(_dump_jsonl_line(row) + "\n")
             handle.flush()
             os.fsync(handle.fileno())
 
@@ -373,7 +409,7 @@ def read_rows(path: Path) -> list[dict[str, Any]]:
     """Return the rows of a JSONL file, or an empty list when it is missing."""
     if not path.exists():
         return []
-    lines = path.read_text(encoding="utf-8").splitlines()
+    lines = path.read_text(encoding="utf-8").split("\n")
     return [json.loads(line) for line in lines if line.strip()]
 
 

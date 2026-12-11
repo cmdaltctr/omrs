@@ -101,7 +101,7 @@ def _comparable_text(path: Path) -> tuple[str, bool]:
     if path.suffix.lower() in _JSON_SUFFIXES:
         try:
             documents = (
-                [json.loads(line) for line in raw.splitlines() if line.strip()]
+                [json.loads(line) for line in raw.split("\n") if line.strip()]
                 if path.suffix.lower() == ".jsonl"
                 else [json.loads(raw)]
             )

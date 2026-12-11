@@ -95,6 +95,14 @@ def _refuse_secret_keys(value: Any, where: str) -> None:
             _refuse_secret_keys(item, where)
 
 
+def _dump_trace_line(row: Mapping[str, Any]) -> str:
+    return (
+        json.dumps(dict(row), ensure_ascii=False)
+        .replace("\u2028", "\\u2028")
+        .replace("\u2029", "\\u2029")
+    )
+
+
 class TraceWriter:
     """Append D8 trace rows to one JSONL file."""
 
@@ -166,7 +174,7 @@ class TraceWriter:
             ValueError: A key in the row names a secret.
         """
         _refuse_secret_keys(row, "row")
-        line = json.dumps(dict(row), ensure_ascii=False)
+        line = _dump_trace_line(row)
         self._path.parent.mkdir(parents=True, exist_ok=True)
         with self._path.open("a", encoding="utf-8") as handle:
             handle.write(line + "\n")
@@ -177,8 +185,10 @@ class TraceWriter:
         """Return True when the file already holds *row* as a line."""
         if not self._path.exists():
             return False
-        line = json.dumps(dict(row), ensure_ascii=False)
-        return line in self._path.read_text(encoding="utf-8").splitlines()
+        line = _dump_trace_line(row)
+        raw = json.dumps(dict(row), ensure_ascii=False)
+        existing = self._path.read_text(encoding="utf-8").split("\n")
+        return line in existing or raw in existing
 
     def row(
         self,
