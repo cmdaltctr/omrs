@@ -231,22 +231,23 @@ def test_arms_settings_values_includes_4b_embedder_for_ragas_on_e8b_setup(
         )
 
     # Exercise run_arms._configure directly to ensure stage=args.stage is wired through.
+    import copy
+
+    plan_for_cfg = copy.deepcopy(plan)
+    plan_for_cfg["pins"]["settings"]["pdf_reader"] = "pypdf"
     monkeypatch.delenv("EMBED_PROVIDER", raising=False)
-    monkeypatch.delenv("PDF_READER", raising=False)
     monkeypatch.setenv("SWEEP_GGUF_DIR", str(gguf_dir))
     monkeypatch.setenv("OPENROUTER_API_KEY", "dummy")
     monkeypatch.setattr(run_arms, "resolve_pdf_reader", lambda s: s.pdf_reader)
     setup = arms.parse_setup("e8b-c2048-r4b-hon")
     layout = outputs35.Layout(tmp_path / "out", local=tmp_path / "local")
     args = argparse.Namespace(dataset="financebench", stage="ragas", judges="", answer_host="")
-    values, _, cfg_path, _ = run_arms._configure(args, setup, setup.name, plan, layout)
+    values, _, cfg_path, _ = run_arms._configure(args, setup, setup.name, plan_for_cfg, layout)
     assert "embedding-baseline-4b" in values["llamacpp_models"]
     assert "Qwen3-Embedding-4B-Q8_0.gguf" in cfg_path.read_text(encoding="utf-8")
 
 
 def test_outputs35_and_join35_accept_a22_commit_in_compatible_base_commits(tmp_path: Path) -> None:
-    import subprocess
-
     base_key = {
         "seed": 1,
         "harness_commit": BASE_COMMIT,
@@ -266,7 +267,11 @@ def test_outputs35_and_join35_accept_a22_commit_in_compatible_base_commits(tmp_p
     outputs35.check_stage_key(tmp_path, "answer", fix_key)
     assert join35._key_differences({1: base_key, 2: a22_key, 3: fix_key}) == []
 
-    # Verify stage_pack35.sh commit_verdict accepts comma-separated RESUME_FROM_COMMIT SHAs.
+
+@pytest.mark.slow
+def test_stage_pack35_commit_verdict_accepts_comma_separated_commits(tmp_path: Path) -> None:
+    import subprocess
+
     for sha, want in ((BASE_COMMIT, "override"), (A22_COMMIT, "override"), (OTHER_COMMIT, "other")):
         tgz = tmp_path / f"{sha[:6]}.tgz"
         tgz.with_suffix(".tgz.commit").write_text(sha + "\n", encoding="utf-8")

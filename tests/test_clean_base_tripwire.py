@@ -986,7 +986,9 @@ if not (Path.home() / ".agents/skills/s-experiment/references/stats.py").exists(
 # test_llamacpp_router_locks.py is slow. No fastapi needed.
 # +4 (2026-11-27, PR 238 review, by test-ID diff against HEAD 3e357e1d): the 4 node
 # subprocess cases in test_experiment35_labelaids.py are slow. No fastapi needed.
-_BASE_DESELECTED = 29
+# +1 (2026-12-11, PR 257 review): the bash subprocess case in
+# test_experiment35_jsonl_and_commit_compat.py is slow. No fastapi needed.
+_BASE_DESELECTED = 30
 # +1 (2026-11-23, PR 223 review): the two-process ingest case in test_experiment35_layout.py.
 # +2 (2026-10-19): the two signal tests in test_launch_link.py are slow. That module
 # needs fastapi (module-level importorskip), so a run without it never collects them.

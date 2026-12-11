@@ -150,7 +150,9 @@ def test_a_malformed_resume_from_commit_is_refused_before_any_step(
     result = s.run("--resume", "--resume-from-commit", bad)
     assert result.returncode == 2, result.stdout + result.stderr
     assert (
-        "REFUSED" in result.stdout and "--resume-from-commit must be the full 40" in result.stdout
+        "REFUSED" in result.stdout
+        and "--resume-from-commit must be one or more comma-separated 40-character commit SHAs"
+        in result.stdout
     )
     assert (len(s.log("ssh.log")), len(s.log("scp.log"))) == before
     assert not (s.folder() / "test-session.log.attempt1").exists()  # nothing moved aside
@@ -163,6 +165,10 @@ def test_the_dry_run_shows_the_resume_from_commit_value(tmp_path: Path) -> None:
     assert dry.returncode == 0, dry.stdout + dry.stderr
     assert f"RESUME_FROM_COMMIT={SHA}" in dry.stdout
     assert f"RESUME_FROM_COMMIT={SHA}" not in "\n".join(_env_lines(s))  # a dry run writes nothing
+    pair = f"{SHA},{'b' * 40}"
+    dry_pair = s.run("--dry-run", "--resume", "--resume-from-commit", pair)
+    assert dry_pair.returncode == 0, dry_pair.stdout + dry_pair.stderr
+    assert f"RESUME_FROM_COMMIT={pair}" in dry_pair.stdout
 
 
 class CommitPod(StagePod):
