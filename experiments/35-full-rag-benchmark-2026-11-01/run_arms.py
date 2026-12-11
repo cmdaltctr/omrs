@@ -239,7 +239,12 @@ def _configure(args: Any, setup: arms.Setup, name: str, plan: Any, layout: Any) 
         extra[zai35.OMRS_ENV] = zai35.base_url(plan)
     router_env.prepare_environment(extra, config_dir=config_dir, state_dir=layout.state_dir)
     values = arms.settings_values(
-        setup, plan, router_env.gguf_dir(), answer_host=args.answer_host.strip(), judges=judges
+        setup,
+        plan,
+        router_env.gguf_dir(),
+        answer_host=args.answer_host.strip(),
+        judges=judges,
+        stage=args.stage,
     )
     path = router_env.write_settings(values, config_dir)
     router_env.check_settings_file(config_dir)

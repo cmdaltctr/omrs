@@ -50,12 +50,13 @@ CONFIG_FIELDS = (
 """The configuration fields of a stage key, also kept in the done-marker."""
 
 #: Earlier main-run commits whose sealed indexes and stage keys remain compatible
-#: across post-freeze harness bug-fix deviations (section 20: JSONL line-splitting
-#: fix for Unicode U+2028/U+2029). All settings, runtime, prompt, seed and qid
-#: hashes must still match identically.
+#: across post-freeze harness bug-fix deviations (section 20: A22 JSONL U+2028/U+2029
+#: line-splitting fix; A23 Ragas 4B embedder registration in llamacpp_models). All
+#: settings, runtime, prompt, seed and qid hashes must still match identically.
 COMPATIBLE_BASE_COMMITS: frozenset[str] = frozenset(
     {
         "496ede914fd31db1b9c683815943aed6ae52467e",
+        "24ff4463a912bd8cddaf2a9521ec0bae67aadd01",
     }
 )
 

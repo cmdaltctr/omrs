@@ -199,9 +199,9 @@ def prepare(args: argparse.Namespace) -> tuple[list[str], Plan]:
         problems.append("--wall-cap-h must be greater than 0")
     if plan.resume_from and not (plan.resume or plan.seed_from):
         problems.append("--resume-from-commit needs --resume (or --seed-from)")
-    if plan.resume_from and not re.fullmatch(r"[0-9a-f]{40}", plan.resume_from):
+    if plan.resume_from and not re.fullmatch(r"[0-9a-f]{40}(,[0-9a-f]{40})*", plan.resume_from):
         problems.append(
-            "--resume-from-commit must be the full 40-character commit SHA (lower-case)"
+            "--resume-from-commit must be one or more comma-separated 40-character commit SHAs (lower-case)"
         )
     if not (args.stages.endswith("_stages.txt") and (SCRIPTS / Path(args.stages).name).is_file()):
         problems.append(f"--stages {args.stages} is not a *_stages.txt file in {SCRIPTS}")

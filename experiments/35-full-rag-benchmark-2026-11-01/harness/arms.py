@@ -345,6 +345,7 @@ def settings_values(
     *,
     answer_host: str,
     judges: Sequence[str],
+    stage: str = "answer",
 ) -> dict[str, Any]:
     """Return the scratch ``omrs.jsonc`` values of one setup.
 
@@ -355,6 +356,8 @@ def settings_values(
         answer_host: The one OpenRouter host that serves the answer model; empty takes the
             ``plan.json`` pin ``pins.settings.answer.allowed_hosts``; a different host is refused.
         judges: The claim judges the stage runs.
+        stage: The stage being configured. When ``"ragas"``, ensures the pinned 4B
+            embedding role is registered in ``llamacpp_models`` even on 0.6B/8B setups.
 
     Raises:
         ArmConfigError: The plan pins no model for a role the setup needs, or
@@ -364,7 +367,10 @@ def settings_values(
     """
     embed = plan_role(plan, setup.embed_role)
     local = [plan_role(plan, r) for r in stage_roles(setup, "answer", judges)[1:]]
-    entries = router_env.model_entries({"runtime": {"models": [embed, *local]}}, gguf_folder)
+    models = [embed, *local]
+    if stage == "ragas" and setup.embed_role != EMBED_ROLES["4b"]:
+        models.append(plan_role(plan, EMBED_ROLES["4b"]))
+    entries = router_env.model_entries({"runtime": {"models": models}}, gguf_folder)
     retrieval: dict[str, Any] = {}
     if setup.rerank:
         retrieval["rerank_backend"] = "llamacpp"
